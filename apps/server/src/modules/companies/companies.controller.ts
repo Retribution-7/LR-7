@@ -18,7 +18,6 @@ import { HttpError } from '../../common/exceptions/http-error';
 import { UploadCleanupInterceptor } from '../../common/interceptors/upload-cleanup.interceptor';
 import { ParseIdPipe } from '../../common/pipes/parse-id.pipe';
 import { ZodQueryPipe, ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
-import { multerOptions } from '../../common/utils/files';
 import {
   companyCreateSchema,
   companyQuerySchema,
@@ -55,13 +54,13 @@ export class CompaniesController {
   }
 
   @Post()
-  @UseInterceptors(FileInterceptor('photo', multerOptions), UploadCleanupInterceptor)
+  @UseInterceptors(FileInterceptor('photo'), UploadCleanupInterceptor)
   create(@Body(new ZodValidationPipe(companyCreateSchema)) dto: CreateCompanyDto, @UploadedFile() file?: Express.Multer.File) {
     return this.companies.create(dto, file);
   }
 
   @Put(':id')
-  @UseInterceptors(FileInterceptor('photo', multerOptions), UploadCleanupInterceptor)
+  @UseInterceptors(FileInterceptor('photo'), UploadCleanupInterceptor)
   update(
     @Param('id', ParseIdPipe) id: number,
     @Body(new ZodValidationPipe(companyUpdateSchema)) dto: UpdateCompanyDto,
@@ -71,7 +70,7 @@ export class CompaniesController {
   }
 
   @Patch(':id')
-  @UseInterceptors(FileInterceptor('photo', multerOptions), UploadCleanupInterceptor)
+  @UseInterceptors(FileInterceptor('photo'), UploadCleanupInterceptor)
   patch(
     @Param('id', ParseIdPipe) id: number,
     @Body(new ZodValidationPipe(companyUpdateSchema)) dto: UpdateCompanyDto,

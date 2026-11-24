@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { Prisma } from '../../generated/prisma/client';
 import { HttpError } from '../../common/exceptions/http-error';
 import { ValidationError } from '../../common/exceptions/validation-error';
 import type { AuthUser } from '../../common/interfaces/auth-user';
@@ -21,12 +22,16 @@ const RESET_TTL_MS = 15 * 60 * 1000;
 
 const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 
-/** Момент времени с точностью до секунды (сравнение с iat JWT). */
-const nowToSecond = () => new Date(Math.floor(Date.now() / 1000) * 1000);
-
 export interface TokenPair {
   token: string;
   refreshToken: string;
+}
+
+interface TokenOwner {
+  id: number;
+  username: string;
+  role: string | { name: string };
+  tokenVersion: number;
 }
 
 @Injectable()
@@ -39,18 +44,20 @@ export class AuthService {
 
   // ─── Токены ────────────────────────────────────────────────────────────────
 
-  private signToken(user: { id: number; username: string; role: string }): string {
+  private signToken(user: TokenOwner): string {
     const payload: JwtPayload = {
       sub: String(user.id),
       username: user.username,
-      role: user.role as JwtPayload['role'],
+      role: (typeof user.role === 'string' ? user.role : user.role.name) as JwtPayload['role'],
+      tv: user.tokenVersion,
     };
     return this.jwt.sign(payload);
   }
 
-  private async issueRefreshToken(userId: number): Promise<string> {
+  /** Создаёт refresh-токен в указанном клиенте/транзакции, возвращает сырой токен. */
+  private async createRefreshToken(client: Pick<PrismaService, 'refreshToken'>, userId: number): Promise<string> {
     const token = crypto.randomBytes(32).toString('hex');
-    await this.prisma.refreshToken.create({
+    await client.refreshToken.create({
       data: {
         tokenHash: sha256(token),
         userId,
@@ -60,17 +67,22 @@ export class AuthService {
     return token;
   }
 
-  private async authPayload(user: { id: number; username: string; role: string | { name: string } }): Promise<TokenPair> {
-    const role = typeof user.role === 'string' ? user.role : user.role.name;
+  private async issueRefreshToken(userId: number): Promise<string> {
+    return this.createRefreshToken(this.prisma, userId);
+  }
+
+  private async authPayload(user: TokenOwner): Promise<TokenPair> {
     return {
-      token: this.signToken({ id: user.id, username: user.username, role }),
+      token: this.signToken(user),
       refreshToken: await this.issueRefreshToken(user.id),
     };
   }
 
   /**
    * Ротация refresh-токена: атомарная (один победитель).
-   * Повторное использование отозванного токена невозможно — запись удаляется.
+   * Удаление старого и создание нового происходят в одной транзакции:
+   * - deleteMany с проверкой count защищает от параллельных запросов — выигрывает ровно один;
+   * - при ошибке создания нового токена транзакция откатывается и старый токен остаётся действительным.
    */
   private async rotateRefreshToken(token: string): Promise<TokenPair & { user: { id: number; username: string; role: { name: string } } }> {
     const stored = await this.prisma.refreshToken.findUnique({
@@ -82,15 +94,18 @@ export class AuthService {
       throw new HttpError(401, 'Сессия недействительна или истекла — войдите заново');
     }
 
-    const { count } = await this.prisma.refreshToken.deleteMany({ where: { id: stored.id } });
-    if (count === 0) {
+    const refreshToken = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.refreshToken.deleteMany({ where: { id: stored.id } });
+      if (count === 0) return null;
+      return this.createRefreshToken(tx, stored.userId);
+    });
+    if (!refreshToken) {
       // параллельный запрос уже произвёл ротацию — этот токен считается использованным
       throw new HttpError(401, 'Сессия недействительна или истекла — войдите заново');
     }
 
-    const refreshToken = await this.issueRefreshToken(stored.userId);
     return {
-      token: this.signToken({ id: stored.user.id, username: stored.user.username, role: stored.user.role.name }),
+      token: this.signToken({ ...stored.user, role: stored.user.role.name }),
       refreshToken,
       user: stored.user,
     };
@@ -119,7 +134,7 @@ export class AuthService {
       include: { role: true },
     });
 
-    return { ...(await this.authPayload(user)), user: toPublicUser(user) };
+    return { ...(await this.authPayload({ ...user, role: user.role.name })), user: toPublicUser(user) };
   }
 
   async login(dto: LoginDto): Promise<TokenPair & { user: PublicUser }> {
@@ -127,7 +142,7 @@ export class AuthService {
     if (!user || !(await bcrypt.compare(dto.password, user.passwordHash))) {
       throw new HttpError(401, 'Неверный логин или пароль');
     }
-    return { ...(await this.authPayload(user)), user: toPublicUser(user) };
+    return { ...(await this.authPayload({ ...user, role: user.role.name })), user: toPublicUser(user) };
   }
 
   async refresh(refreshToken: string): Promise<TokenPair> {
@@ -150,13 +165,17 @@ export class AuthService {
       throw new ValidationError([{ path: 'oldPassword', message: 'Неверный текущий пароль' }]);
     }
 
-    await this.prisma.user.update({
+    // увеличение версии токена мгновенно инвалидирует все ранее выданные access-токены
+    const updated = await this.prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash: await bcrypt.hash(dto.newPassword, 10), passwordChangedAt: nowToSecond() },
+      data: { passwordHash: await bcrypt.hash(dto.newPassword, 10), tokenVersion: { increment: 1 } },
     });
     await this.revokeUserTokens(user.id);
 
-    return { message: 'Пароль изменён', ...(await this.authPayload(user)) };
+    return {
+      message: 'Пароль изменён',
+      ...(await this.authPayload({ ...user, role: user.role, tokenVersion: updated.tokenVersion })),
+    };
   }
 
   async forgotPassword(dto: ForgotPasswordDto): Promise<{ message: string }> {
@@ -193,7 +212,7 @@ export class AuthService {
         passwordHash: await bcrypt.hash(dto.newPassword, 10),
         resetTokenHash: null,
         resetTokenExpiresAt: null,
-        passwordChangedAt: nowToSecond(),
+        tokenVersion: { increment: 1 },
       },
     });
     await this.revokeUserTokens(user.id);

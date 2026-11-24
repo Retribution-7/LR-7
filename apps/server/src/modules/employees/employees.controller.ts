@@ -18,7 +18,6 @@ import { HttpError } from '../../common/exceptions/http-error';
 import { UploadCleanupInterceptor } from '../../common/interceptors/upload-cleanup.interceptor';
 import { ParseIdPipe } from '../../common/pipes/parse-id.pipe';
 import { ZodQueryPipe, ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
-import { multerOptions } from '../../common/utils/files';
 import {
   employeeCreateSchema,
   employeeQuerySchema,
@@ -55,13 +54,13 @@ export class EmployeesController {
   }
 
   @Post()
-  @UseInterceptors(FileInterceptor('photo', multerOptions), UploadCleanupInterceptor)
+  @UseInterceptors(FileInterceptor('photo'), UploadCleanupInterceptor)
   create(@Body(new ZodValidationPipe(employeeCreateSchema)) dto: CreateEmployeeDto, @UploadedFile() file?: Express.Multer.File) {
     return this.employees.create(dto, file);
   }
 
   @Put(':id')
-  @UseInterceptors(FileInterceptor('photo', multerOptions), UploadCleanupInterceptor)
+  @UseInterceptors(FileInterceptor('photo'), UploadCleanupInterceptor)
   update(
     @Param('id', ParseIdPipe) id: number,
     @Body(new ZodValidationPipe(employeeUpdateSchema)) dto: UpdateEmployeeDto,
@@ -71,7 +70,7 @@ export class EmployeesController {
   }
 
   @Patch(':id')
-  @UseInterceptors(FileInterceptor('photo', multerOptions), UploadCleanupInterceptor)
+  @UseInterceptors(FileInterceptor('photo'), UploadCleanupInterceptor)
   patch(
     @Param('id', ParseIdPipe) id: number,
     @Body(new ZodValidationPipe(employeeUpdateSchema)) dto: UpdateEmployeeDto,

@@ -3,6 +3,7 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppConfigModule } from './config/config.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { FilesModule } from './common/files/files.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { DatabaseModule } from './database/database.module';
@@ -18,6 +19,7 @@ import { WorksModule } from './modules/works/works.module';
   imports: [
     AppConfigModule,
     DatabaseModule,
+    FilesModule,
     AuthModule,
     UsersModule,
     CategoriesModule,

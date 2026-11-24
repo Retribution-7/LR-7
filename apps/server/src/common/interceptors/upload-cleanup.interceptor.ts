@@ -1,7 +1,7 @@
 import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { publicPath, removeUploaded } from '../utils/files';
+import { FilesService } from '../files/files.service';
 
 /**
  * Сквозная задача: если обработка запроса с загруженным файлом завершилась ошибкой
@@ -9,12 +9,14 @@ import { publicPath, removeUploaded } from '../utils/files';
  */
 @Injectable()
 export class UploadCleanupInterceptor implements NestInterceptor {
+  constructor(private readonly files: FilesService) {}
+
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     return next.handle().pipe(
       catchError((err: unknown) => {
         const req = context.switchToHttp().getRequest();
         const file = req.file as Express.Multer.File | undefined;
-        if (file) void removeUploaded(publicPath(file.filename));
+        if (file) void this.files.removeUploaded(this.files.publicPath(file.filename));
         return throwError(() => err);
       }),
     );

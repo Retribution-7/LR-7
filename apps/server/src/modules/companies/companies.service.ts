@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '../../generated/prisma/client';
 import { HttpError } from '../../common/exceptions/http-error';
-import { publicPath, removeUploaded } from '../../common/utils/files';
+import { FilesService } from '../../common/files/files.service';
 import { nest, setCond } from '../../common/utils/query';
 import { PrismaService } from '../../database/prisma.service';
 import type { CompanyQuery, CreateCompanyDto, UpdateCompanyDto } from './dto/company.dto';
@@ -11,7 +11,10 @@ const INCLUDE = { _count: { select: { works: true } } } as const;
 
 @Injectable()
 export class CompaniesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly files: FilesService,
+  ) {}
 
   async list(query: CompanyQuery) {
     const { page, limit, sortBy, order, search, address } = query;
@@ -58,7 +61,7 @@ export class CompaniesService {
     const { photo: _photo, removePhoto: _removePhoto, ...rest } = dto;
     const data: Prisma.CompanyUncheckedCreateInput = {
       ...rest,
-      ...(file ? { photo: publicPath(file.filename) } : {}),
+      ...(file ? { photo: this.files.publicPath(file.filename) } : {}),
     };
     return this.prisma.company.create({ data, include: INCLUDE });
   }
@@ -68,11 +71,11 @@ export class CompaniesService {
 
     const { photo: _photo, removePhoto, ...rest } = dto;
     const data: Prisma.CompanyUncheckedUpdateInput = { ...rest };
-    if (file) data.photo = publicPath(file.filename);
+    if (file) data.photo = this.files.publicPath(file.filename);
     else if (String(removePhoto) === 'true') data.photo = null;
 
     const updated = await this.prisma.company.update({ where: { id }, data, include: INCLUDE });
-    if ('photo' in data) await removeUploaded(existing.photo);
+    if ('photo' in data) await this.files.removeUploaded(existing.photo);
     return updated;
   }
 
@@ -86,7 +89,7 @@ export class CompaniesService {
       }
       throw e;
     }
-    await removeUploaded(existing.photo);
+    await this.files.removeUploaded(existing.photo);
     return { message: `${LABEL} удалён(а)`, id };
   }
 }

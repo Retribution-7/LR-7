@@ -63,9 +63,23 @@ export class WorksService {
     return { id, exists: (await this.prisma.work.count({ where: { id } })) > 0 };
   }
 
+  /**
+   * Блокировка строки сотрудника: сериализует параллельные проверки дневного лимита
+   * (create/update работ одного сотрудника выполняются строго по очереди).
+   */
+  private async lockEmployee(tx: Prisma.TransactionClient, employeeId: number): Promise<void> {
+    await tx.$executeRaw`SELECT id FROM employees WHERE id = ${employeeId} FOR UPDATE`;
+  }
+
   /** Бизнес-правило: суммарно не более 24 часов у сотрудника за один день. */
-  private async assertDailyLimit(employeeId: number, workDate: Date, hours: number, excludeId?: number): Promise<void> {
-    const agg = await this.prisma.work.aggregate({
+  private async assertDailyLimit(
+    tx: Prisma.TransactionClient,
+    employeeId: number,
+    workDate: Date,
+    hours: number,
+    excludeId?: number,
+  ): Promise<void> {
+    const agg = await tx.work.aggregate({
       _sum: { hoursWorked: true },
       where: { employeeId, workDate, ...(excludeId ? { id: { not: excludeId } } : {}) },
     });
@@ -81,19 +95,28 @@ export class WorksService {
   }
 
   async create(dto: CreateWorkDto) {
-    await this.assertDailyLimit(dto.employeeId, dto.workDate, dto.hoursWorked);
-    return this.prisma.work.create({ data: dto, include: DETAIL_INCLUDE });
+    // проверка лимита и вставка — в одной транзакции под блокировкой сотрудника
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockEmployee(tx, dto.employeeId);
+      await this.assertDailyLimit(tx, dto.employeeId, dto.workDate, dto.hoursWorked);
+      return tx.work.create({ data: dto, include: DETAIL_INCLUDE });
+    });
   }
 
   async update(id: number, dto: UpdateWorkDto) {
     const current = await this.findOrFail(id);
-    await this.assertDailyLimit(
-      dto.employeeId ?? current.employeeId,
-      dto.workDate ?? current.workDate,
-      dto.hoursWorked ?? Number(current.hoursWorked),
-      current.id,
-    );
-    return this.prisma.work.update({ where: { id }, data: dto, include: DETAIL_INCLUDE });
+    const employeeId = dto.employeeId ?? current.employeeId;
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockEmployee(tx, employeeId);
+      await this.assertDailyLimit(
+        tx,
+        employeeId,
+        dto.workDate ?? current.workDate,
+        dto.hoursWorked ?? Number(current.hoursWorked),
+        current.id,
+      );
+      return tx.work.update({ where: { id }, data: dto, include: DETAIL_INCLUDE });
+    });
   }
 
   async remove(id: number) {

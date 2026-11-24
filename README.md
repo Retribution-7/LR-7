@@ -65,7 +65,7 @@ postman/              коллекция Postman и тестовые сцена�
 - **Безопасность**: bcrypt-хеширование паролей; refresh-токены хранятся как sha256-хеши и
   ротируются атомарно (повторное использование отозванного токена невозможно); после смены
   или сброса пароля отзываются все сессии и ранее выданные access-токены
-  (поле `users.passwordChangedAt`).
+  (версия токена `users.tokenVersion` включается в JWT и увеличивается при смене пароля).
 
 ## Feature-Sliced Design (frontend)
 
@@ -92,7 +92,7 @@ categories (id, name, hourlyRate)
                                                                 companies (id, name, address, phone, photo)
 
 roles (id, name)            — справочник ролей пользователей
-   1 ──< users (id, username, passwordHash, resetTokenHash, resetTokenExpiresAt, passwordChangedAt, roleId)
+   1 ──< users (id, username, passwordHash, resetTokenHash, resetTokenExpiresAt, tokenVersion, roleId)
               1 ──< refresh_tokens (id, tokenHash, userId, expiresAt, createdAt)
 ```
 

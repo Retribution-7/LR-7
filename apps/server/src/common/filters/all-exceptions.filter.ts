@@ -26,7 +26,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
     const res = ctx.getResponse<Response>();
-    const req = ctx.getRequest<{ method: string; originalUrl: string }>();
+    const req = ctx.getRequest<{ method: string; originalUrl: string; headers?: Record<string, string | undefined> }>();
 
     if (exception instanceof ValidationError) {
       res.status(400).json({ error: 'ValidationError', message: exception.message, details: exception.issues });
@@ -72,12 +72,16 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return;
     }
 
-    // @nestjs/platform-express оборачивает ошибки multer в свои HttpException.
-    if (exception instanceof PayloadTooLargeException) {
+    // @nestjs/platform-express оборачивает ошибки multer в свои HttpException:
+    // сообщения «Ошибка загрузки файла» — только для реальных ошибок multer (multipart-запросы).
+    const isMultipart = String(req.headers?.['content-type'] ?? '')
+      .toLowerCase()
+      .startsWith('multipart/');
+    if (isMultipart && exception instanceof PayloadTooLargeException) {
       res.status(400).json({ error: 'UploadError', message: 'Файл слишком большой (максимум 5 МБ)' });
       return;
     }
-    if (exception instanceof BadRequestException) {
+    if (isMultipart && exception instanceof BadRequestException) {
       res.status(400).json({ error: 'UploadError', message: `Ошибка загрузки файла: ${exception.message}` });
       return;
     }
@@ -87,9 +91,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return;
     }
 
+    if ((exception as { type?: string })?.type === 'entity.too.large') {
+      res.status(413).json({ error: 'PayloadTooLarge', message: 'Слишком большое тело запроса (максимум 100 КБ)' });
+      return;
+    }
+
     if (exception instanceof HttpException) {
-      // Несуществующий маршрут — прежний формат 404.
-      if (exception instanceof NotFoundException || exception.getStatus() === 404) {
+      // NotFoundException порождается роутером для несуществующих маршрутов — прежний формат 404.
+      // Бизнес-404 (HttpError, P2025) обрабатываются выше со своими сообщениями.
+      if (exception instanceof NotFoundException) {
         res.status(404).json({ error: 'NotFound', message: `Маршрут ${req.method} ${req.originalUrl} не найден` });
         return;
       }

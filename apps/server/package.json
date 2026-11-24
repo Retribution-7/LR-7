@@ -8,6 +8,8 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/exceptions-filter.test.ts test/files.service.test.ts test/auth-rotation.test.ts",
+    "test:api": "node --import tsx --test test/api-regression.test.ts",
     "db:setup": "tsx prisma/ensure-db.ts && prisma generate && prisma migrate deploy && tsx prisma/seed-if-empty.ts && tsx prisma/seed-users.ts",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
