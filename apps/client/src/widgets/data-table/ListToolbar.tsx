@@ -13,7 +13,7 @@ interface Props {
   order: 'asc' | 'desc';
   onSort: (sortBy: string, order: 'asc' | 'desc') => void;
   onReset: () => void;
-  children?: ReactNode; // фильтры конкретной страницы
+  children?: ReactNode;
 }
 
 export function ListToolbar({ search, onSearch, searchPlaceholder = 'Поиск', sortOptions, sortBy, order, onSort, onReset, children }: Props) {
@@ -23,7 +23,7 @@ export function ListToolbar({ search, onSearch, searchPlaceholder = 'Поиск'
     if (text === search) return;
     const t = setTimeout(() => onSearch(text), 350);
     return () => clearTimeout(t);
-  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [text]);
 
   return (
     <div className="mb-4 space-y-3 rounded-lg border bg-card p-3">

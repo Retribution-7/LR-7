@@ -33,7 +33,6 @@ export interface PayrollReport {
 export class ReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Ведомость начислений: часы × ставка категории сотрудника, группировка по предприятиям. */
   async payroll(query: PayrollQuery): Promise<PayrollReport> {
     const { year, month, companyId } = query;
 

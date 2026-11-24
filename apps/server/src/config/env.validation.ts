@@ -7,7 +7,6 @@ const envSchema = z.object({
   REFRESH_TTL_DAYS: z.coerce.number().positive().optional(),
 });
 
-/** Валидация переменных окружения при старте приложения (ConfigModule). */
 export function validateEnv(config: Record<string, unknown>): Record<string, unknown> {
   const parsed = envSchema.safeParse(config);
   if (!parsed.success) {

@@ -42,7 +42,6 @@ export class AuthService {
     private readonly config: ConfigService,
   ) {}
 
-  // ─── Токены ────────────────────────────────────────────────────────────────
 
   private signToken(user: TokenOwner): string {
     const payload: JwtPayload = {
@@ -54,7 +53,6 @@ export class AuthService {
     return this.jwt.sign(payload);
   }
 
-  /** Создаёт refresh-токен в указанном клиенте/транзакции, возвращает сырой токен. */
   private async createRefreshToken(client: Pick<PrismaService, 'refreshToken'>, userId: number): Promise<string> {
     const token = crypto.randomBytes(32).toString('hex');
     await client.refreshToken.create({
@@ -78,12 +76,6 @@ export class AuthService {
     };
   }
 
-  /**
-   * Ротация refresh-токена: атомарная (один победитель).
-   * Удаление старого и создание нового происходят в одной транзакции:
-   * - deleteMany с проверкой count защищает от параллельных запросов — выигрывает ровно один;
-   * - при ошибке создания нового токена транзакция откатывается и старый токен остаётся действительным.
-   */
   private async rotateRefreshToken(token: string): Promise<TokenPair & { user: { id: number; username: string; role: { name: string } } }> {
     const stored = await this.prisma.refreshToken.findUnique({
       where: { tokenHash: sha256(token) },
@@ -100,7 +92,6 @@ export class AuthService {
       return this.createRefreshToken(tx, stored.userId);
     });
     if (!refreshToken) {
-      // параллельный запрос уже произвёл ротацию — этот токен считается использованным
       throw new HttpError(401, 'Сессия недействительна или истекла — войдите заново');
     }
 
@@ -115,7 +106,6 @@ export class AuthService {
     await this.prisma.refreshToken.deleteMany({ where: { userId } });
   }
 
-  // ─── Сценарии ──────────────────────────────────────────────────────────────
 
   async register(dto: RegisterDto): Promise<TokenPair & { user: PublicUser }> {
     const existing = await this.prisma.user.findUnique({ where: { username: dto.username } });
@@ -165,7 +155,6 @@ export class AuthService {
       throw new ValidationError([{ path: 'oldPassword', message: 'Неверный текущий пароль' }]);
     }
 
-    // увеличение версии токена мгновенно инвалидирует все ранее выданные access-токены
     const updated = await this.prisma.user.update({
       where: { id: user.id },
       data: { passwordHash: await bcrypt.hash(dto.newPassword, 10), tokenVersion: { increment: 1 } },

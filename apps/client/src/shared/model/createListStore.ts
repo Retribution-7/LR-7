@@ -28,14 +28,9 @@ export interface ListState<T> {
 }
 
 export interface ListStoreOptions {
-  /** Вызывается после успешного сохранения/удаления (например, обновить справочники). */
   onChanged?: () => void;
 }
 
-/**
- * Фабрика сторов списков сущностей: загрузка с пагинацией/поиском/фильтрами/сортировкой,
- * сохранение и удаление с уведомлениями.
- */
 export function createListStore<T>(
   resource: string,
   defaults: { sortBy: string; order?: 'asc' | 'desc' },
@@ -50,7 +45,7 @@ export function createListStore<T>(
     order: defaults.order ?? 'asc',
     filters: {},
   };
-  let seq = 0; // защита от «гонки» ответов: учитывается только последний запрос
+  let seq = 0;
 
   return create<ListState<T>>((set, get) => ({
     items: [],

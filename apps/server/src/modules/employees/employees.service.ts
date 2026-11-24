@@ -61,7 +61,6 @@ export class EmployeesService {
     return { id, exists: (await this.prisma.employee.count({ where: { id } })) > 0 };
   }
 
-  /** Путь к фото задаёт только сервер; поля photo/removePhoto из тела запроса игнорируются. */
   async create(dto: CreateEmployeeDto, file?: Express.Multer.File) {
     const { photo: _photo, removePhoto: _removePhoto, ...rest } = dto;
     const data: Prisma.EmployeeUncheckedCreateInput = {
@@ -80,7 +79,7 @@ export class EmployeesService {
     else if (String(removePhoto) === 'true') data.photo = null;
 
     const updated = await this.prisma.employee.update({ where: { id }, data, include: DETAIL_INCLUDE });
-    if ('photo' in data) await this.files.removeUploaded(existing.photo); // старое фото больше не нужно
+    if ('photo' in data) await this.files.removeUploaded(existing.photo);
     return updated;
   }
 

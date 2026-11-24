@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Button } from './button';
 
-/** Блок «запись не найдена» для детальных страниц. */
 export function NotFoundBlock({ what, back, to }: { what: string; back: string; to: string }) {
   return (
     <div className="rounded-lg border bg-card p-8 text-center">

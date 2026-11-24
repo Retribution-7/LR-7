@@ -2,7 +2,6 @@ import { createListStore } from '../../../shared/model';
 import { useCompanyOptions } from './options';
 import type { Company } from './types';
 
-/** Список предприятий: загрузка, фильтры, поиск, сортировка, CRUD. */
 export const useCompaniesStore = createListStore<Company>(
   'companies',
   { sortBy: 'name' },

@@ -1,7 +1,3 @@
-/**
- * Тесты ротации refresh-токенов и tokenVersion (исправления №1, №2).
- * Требуют доступной PostgreSQL (DATABASE_URL): используют реальный PrismaService.
- */
 import 'dotenv/config';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
@@ -48,7 +44,6 @@ test('№1: при ошибке выпуска нового токена ста�
   const hashRow = await prisma.refreshToken.findFirst({ where: { userId } });
   assert.ok(hashRow, 'старый токен создан');
 
-  // имитация сбоя БД при создании нового токена внутри транзакции ротации
   const original = internal.createRefreshToken;
   internal.createRefreshToken = () => Promise.reject(new Error('simulated issuance failure'));
   try {
@@ -57,7 +52,6 @@ test('№1: при ошибке выпуска нового токена ста�
     internal.createRefreshToken = original;
   }
 
-  // транзакция откатилась: удаление старого токена не применилось
   const still = await prisma.refreshToken.findUnique({ where: { id: hashRow!.id } });
   assert.ok(still, 'старый токен остался в БД после отката транзакции');
 });
@@ -78,7 +72,6 @@ test('№1: успешная ротация — старый токен унич
   const after = await prisma.refreshToken.count({ where: { userId } });
   assert.equal(after, before + 1, 'старый удалён, новый создан');
 
-  // использованный токен больше не работает
   await assert.rejects(() => svc.refresh(raw), /Сессия недействительна/);
 });
 
@@ -120,10 +113,8 @@ test('№2: старый access-токен отклоняется сразу п�
   const me = { id: userId, username, role: 'user' as const };
   const after = await svc.changePassword(me, { oldPassword: 'NewPass12', newPassword: 'FinalPass1' });
 
-  // токен, выданный ДО смены пароля (в ту же секунду), теперь невалиден
   await assert.rejects(() => strategy.validate(decoded as never), /Недействительный/);
 
-  // а токен из ответа смены пароля — валиден
   const fresh = jwt.verify(after.token, { secret: 'test-secret' }) as Record<string, unknown>;
   const user = await strategy.validate(fresh as never);
   assert.equal(user.id, userId);

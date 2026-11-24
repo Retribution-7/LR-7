@@ -1,4 +1,3 @@
-/** Страница списка, возвращаемая API. */
 export interface Paged<T> {
   data: T[];
   total: number;

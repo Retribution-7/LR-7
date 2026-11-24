@@ -29,7 +29,7 @@ export default function EmployeesPage() {
   useEffect(() => {
     void s.load();
     void loadCategories();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const sortProps = { sortBy: s.params.sortBy, order: s.params.order, onSort: (sortBy: string, order: 'asc' | 'desc') => s.setParams({ sortBy, order }) };
 

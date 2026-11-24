@@ -4,7 +4,6 @@ import { Prisma } from '../../generated/prisma/client';
 import { HttpError } from '../exceptions/http-error';
 import { ValidationError } from '../exceptions/validation-error';
 
-/** MulterError из разных инстансов multer распознаётся по имени/коду. */
 interface MulterLikeError {
   name: string;
   code: string;
@@ -17,10 +16,6 @@ const isMulterError = (e: unknown): e is MulterLikeError =>
   (e as { name?: unknown }).name === 'MulterError' &&
   typeof (e as { code?: unknown }).code === 'string';
 
-/**
- * Централизованная обработка ошибок.
- * Форматы тел ответов сохранены из прежней реализации API дословно.
- */
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -72,8 +67,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return;
     }
 
-    // @nestjs/platform-express оборачивает ошибки multer в свои HttpException:
-    // сообщения «Ошибка загрузки файла» — только для реальных ошибок multer (multipart-запросы).
     const isMultipart = String(req.headers?.['content-type'] ?? '')
       .toLowerCase()
       .startsWith('multipart/');
@@ -97,8 +90,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
 
     if (exception instanceof HttpException) {
-      // NotFoundException порождается роутером для несуществующих маршрутов — прежний формат 404.
-      // Бизнес-404 (HttpError, P2025) обрабатываются выше со своими сообщениями.
       if (exception instanceof NotFoundException) {
         res.status(404).json({ error: 'NotFound', message: `Маршрут ${req.method} ${req.originalUrl} не найден` });
         return;

@@ -3,10 +3,6 @@ import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { FilesService } from '../files/files.service';
 
-/**
- * Сквозная задача: если обработка запроса с загруженным файлом завершилась ошибкой
- * (валидация, бизнес-правило, БД), «осиротевший» файл удаляется с диска.
- */
 @Injectable()
 export class UploadCleanupInterceptor implements NestInterceptor {
   constructor(private readonly files: FilesService) {}

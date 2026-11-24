@@ -29,10 +29,8 @@ import { WorksModule } from './modules/works/works.module';
     ReportsModule,
   ],
   providers: [
-    // Аутентификация и ролевой доступ — централизованно, для всех маршрутов.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
-    // Централизованная обработка ошибок (форматы API сохранены).
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],
   controllers: [AppController],

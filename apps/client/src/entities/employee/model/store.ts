@@ -2,7 +2,6 @@ import { createListStore } from '../../../shared/model';
 import { useEmployeeOptions } from './options';
 import type { Employee } from './types';
 
-/** Список сотрудников: загрузка, фильтры, поиск, сортировка, CRUD. */
 export const useEmployeesStore = createListStore<Employee>(
   'employees',
   { sortBy: 'fullName' },

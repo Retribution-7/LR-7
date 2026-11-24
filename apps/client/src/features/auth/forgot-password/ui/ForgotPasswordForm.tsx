@@ -6,7 +6,6 @@ import { notifyError } from '@/shared/lib';
 import { Button, FormField, Input } from '@/shared/ui';
 import { forgotPasswordFormSchema, type ForgotPasswordFormValues } from '../lib/schema';
 
-/** Запрос ссылки для восстановления пароля. */
 export function ForgotPasswordForm() {
   const [sent, setSent] = useState(false);
   const {

@@ -31,10 +31,6 @@ const refreshSession = (): Promise<TokenPair> => {
   return refreshInFlight;
 };
 
-/**
- * Обработчик «сессия недействительна»: вызывается, когда refresh невозможен.
- * Регистрируется слоем entities/user — shared ничего не знает о пользователях.
- */
 let onUnauthorized: (() => void) | null = null;
 
 export const setUnauthorizedHandler = (handler: () => void): void => {

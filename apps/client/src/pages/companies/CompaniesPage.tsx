@@ -22,7 +22,7 @@ export default function CompaniesPage() {
   const [editing, setEditing] = useState<Company | null>(null);
   const [deleting, setDeleting] = useState<Company | null>(null);
 
-  useEffect(() => void s.load(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => void s.load(), []);
 
   const sortProps = { sortBy: s.params.sortBy, order: s.params.order, onSort: (sortBy: string, order: 'asc' | 'desc') => s.setParams({ sortBy, order }) };
 

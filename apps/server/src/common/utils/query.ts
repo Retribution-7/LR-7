@@ -1,4 +1,3 @@
-/** Построение вложенных объектов условий Prisma (сортировка/поиск по связанным полям). */
 export function nest(path: string, value: unknown): Record<string, unknown> {
   return path
     .split('.')
@@ -6,7 +5,6 @@ export function nest(path: string, value: unknown): Record<string, unknown> {
     .reduce<unknown>((acc, key) => ({ [key]: acc }), value) as Record<string, unknown>;
 }
 
-/** Слияние условия по полю (в т.ч. вложенному) в объект where. */
 export function setCond(where: Record<string, unknown>, path: string, cond: Record<string, unknown>): void {
   const keys = path.split('.');
   let cur = where as Record<string, unknown>;

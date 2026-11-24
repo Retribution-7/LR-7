@@ -3,12 +3,6 @@ import { ZodType } from 'zod';
 import { HttpError } from '../exceptions/http-error';
 import { ValidationError } from '../exceptions/validation-error';
 
-/**
- * Валидация входных данных через Zod.
- *
- * mode='validation' — тело запроса: ошибка валидации с деталями по полям (ValidationError);
- * mode='http' — query-параметры: первый текст ошибки в формате HttpError (совместимость с прежним API).
- */
 @Injectable()
 export class ZodValidationPipe<T> implements PipeTransform<unknown, T> {
   constructor(
@@ -26,7 +20,6 @@ export class ZodValidationPipe<T> implements PipeTransform<unknown, T> {
   }
 }
 
-/** Query-параметры: формат ошибок совпадает с прежним API (HttpError без details). */
 export class ZodQueryPipe<T> extends ZodValidationPipe<T> {
   constructor(schema: ZodType<T>) {
     super(schema, 'http');

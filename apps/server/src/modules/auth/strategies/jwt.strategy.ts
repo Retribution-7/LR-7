@@ -11,15 +11,10 @@ export interface JwtPayload {
   sub: string;
   username: string;
   role: Role;
-  /** Версия токена (tokenVersion пользователя на момент выдачи). */
   tv?: number;
   iat?: number;
 }
 
-/**
- * JWT Strategy: проверка подписи и срока действия токена,
- * загрузка актуального пользователя и роли из БД (роли из токена не доверяем).
- */
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   constructor(
@@ -40,7 +35,6 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     });
     if (!user) throw new HttpError(401, 'Пользователь не найден');
 
-    // Токены другой версии (выданные до смены/сброса пароля) недействительны сразу.
     if ((payload.tv ?? 0) !== user.tokenVersion) {
       throw new HttpError(401, 'Недействительный или истёкший токен');
     }

@@ -1,7 +1,6 @@
 import type { FieldValues, Path, UseFormSetError } from 'react-hook-form';
 import type { ApiError } from '../api';
 
-/** Перенос серверных ошибок по полям в форму (react-hook-form). */
 export function applyServerErrors<T extends FieldValues>(
   err: ApiError,
   setError: UseFormSetError<T>,

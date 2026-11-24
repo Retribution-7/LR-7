@@ -19,7 +19,6 @@ interface AuthState {
   changePassword: (oldPassword: string, newPassword: string) => Promise<void>;
 }
 
-/** Сессия текущего пользователя: вход, регистрация, выход, смена пароля. */
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   initializing: !!getToken(),
@@ -83,5 +82,4 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 }));
 
-// Если refresh-токен отозван/истёк — завершаем сессию.
 setUnauthorizedHandler(() => useAuthStore.getState().logout());

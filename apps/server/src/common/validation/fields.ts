@@ -10,7 +10,6 @@ export function ageOn(birth: Date, ref: Date = new Date()): number {
 export const MIN_AGE = 18;
 export const MAX_HOURS_PER_DAY = 24;
 
-/** Дата ГГГГ-ММ-ДД → Date (UTC). Тексты ошибок сохранены из прежней реализации. */
 export const dateField = (label: string) =>
   z.preprocess(
     (v) => (typeof v === 'string' ? v.trim().slice(0, 10) : v),
@@ -27,7 +26,6 @@ export const dateField = (label: string) =>
       .transform((s) => new Date(`${s}T00:00:00.000Z`)),
   );
 
-/** Целое число (id внешних ключей). */
 export const intId = (label: string) =>
   z.coerce
     .number({ invalid_type_error: `${label}: ожидается число` })

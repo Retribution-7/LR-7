@@ -63,15 +63,10 @@ export class WorksService {
     return { id, exists: (await this.prisma.work.count({ where: { id } })) > 0 };
   }
 
-  /**
-   * Блокировка строки сотрудника: сериализует параллельные проверки дневного лимита
-   * (create/update работ одного сотрудника выполняются строго по очереди).
-   */
   private async lockEmployee(tx: Prisma.TransactionClient, employeeId: number): Promise<void> {
     await tx.$executeRaw`SELECT id FROM employees WHERE id = ${employeeId} FOR UPDATE`;
   }
 
-  /** Бизнес-правило: суммарно не более 24 часов у сотрудника за один день. */
   private async assertDailyLimit(
     tx: Prisma.TransactionClient,
     employeeId: number,
@@ -95,7 +90,6 @@ export class WorksService {
   }
 
   async create(dto: CreateWorkDto) {
-    // проверка лимита и вставка — в одной транзакции под блокировкой сотрудника
     return this.prisma.$transaction(async (tx) => {
       await this.lockEmployee(tx, dto.employeeId);
       await this.assertDailyLimit(tx, dto.employeeId, dto.workDate, dto.hoursWorked);

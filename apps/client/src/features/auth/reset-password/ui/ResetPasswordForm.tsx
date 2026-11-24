@@ -8,7 +8,6 @@ import { applyServerErrors, notifySuccess } from '@/shared/lib';
 import { Button, FormField, Input } from '@/shared/ui';
 import { resetPasswordFormSchema, type ResetPasswordFormValues } from '../lib/schema';
 
-/** Сброс пароля по токену из ссылки. */
 export function ResetPasswordForm() {
   const [params] = useSearchParams();
   const token = params.get('token');

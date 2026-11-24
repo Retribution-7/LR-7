@@ -82,7 +82,7 @@ export default function WorksPage() {
     void s.load();
     void loadEmployees();
     void loadCompanies();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   const sortProps = { sortBy: s.params.sortBy, order: s.params.order, onSort: (sortBy: string, order: 'asc' | 'desc') => s.setParams({ sortBy, order }) };
   const f = s.params.filters;

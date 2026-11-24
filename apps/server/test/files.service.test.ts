@@ -1,7 +1,3 @@
-/**
- * Тесты FilesService (исправление №3): каталог берётся из DI/ConfigService,
- * загрузка и удаление используют один и тот же каталог.
- */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ConfigService } from '@nestjs/config';
@@ -30,7 +26,6 @@ test('№3: multer пишет в каталог сервиса', () => {
 test('№3: publicPath и removeUploaded согласованы', async () => {
   const files = new FilesService(new ConfigService({ uploadDir }));
   assert.equal(files.publicPath('a.jpg'), '/uploads/a.jpg');
-  // несуществующий файл и посторонние пути не приводят к ошибке
   await files.removeUploaded('/uploads/definitely-missing.jpg');
   await files.removeUploaded('/etc/passwd');
   await files.removeUploaded(null);

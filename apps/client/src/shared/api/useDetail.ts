@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from './client';
 import { toApiError } from './errors';
 
-/** Загрузка одной записи по id (детальные страницы). */
 export function useDetail<T>(resource: string, id: number) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);

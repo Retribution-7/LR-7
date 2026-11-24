@@ -14,7 +14,7 @@ export default function UsersPage() {
   const me = useAuthStore((u) => u.user);
   const [deleting, setDeleting] = useState<User | null>(null);
 
-  useEffect(() => void s.load(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => void s.load(), []);
 
   return (
     <>

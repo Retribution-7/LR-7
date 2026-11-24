@@ -2,7 +2,6 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from './prisma.service';
 
-/** Глобальный модуль доступа к БД: один PrismaService на всё приложение. */
 @Global()
 @Module({
   providers: [

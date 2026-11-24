@@ -1,7 +1,6 @@
 import { Injectable, PipeTransform } from '@nestjs/common';
 import { HttpError } from '../exceptions/http-error';
 
-/** Параметр :id в пути — положительное целое число (текст ошибки сохранён из прежнего API). */
 @Injectable()
 export class ParseIdPipe implements PipeTransform<string, number> {
   transform(value: string): number {

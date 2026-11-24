@@ -1,7 +1,3 @@
-/**
- * HTTP-регрессия исправлений №2, №4, №5, №6, №7.
- * Требует запущенного API (BASE_URL или http://localhost:4000/api) и наполненной БД (seed).
- */
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 
@@ -30,7 +26,6 @@ async function call(
   try {
     body = (await res.json()) as Record<string, unknown>;
   } catch {
-    /* пустое тело */
   }
   return { status: res.status, body };
 }
@@ -61,14 +56,12 @@ test('№2: access-токен аннулируется сразу после с�
   });
   assert.equal(change.status, 200);
 
-  // немедленная проверка старого токена (та же секунда) — раньше давал окно ~1 с
   const old = await call('GET', '/auth/me', { token: oldToken });
   assert.equal(old.status, 401, 'старый access-токен должен быть отклонён сразу');
 
   const fresh = await call('GET', '/auth/me', { token: String(change.body.token) });
   assert.equal(fresh.status, 200, 'новая пара токенов действительна');
 
-  // прежний refresh тоже отозван
   const rotated = await call('POST', '/auth/refresh', { json: { refreshToken: refresh } });
   assert.equal(rotated.status, 401);
   refresh = '';
@@ -157,7 +150,6 @@ test('№5: не-изображение при загрузке — прежне
   assert.equal(r1.body.error, 'HttpError');
   assert.match(String(r1.body.message), /Допустимы только изображения/);
 
-  // два файла в поле photo → ошибка multer (LIMIT_UNEXPECTED_FILE) → UploadError
   const fdTwo = new FormData();
   fdTwo.append('fullName', 'Файлов Тест Тестович');
   fdTwo.append('passportNumber', `FT${String(ts).slice(-6)}`);

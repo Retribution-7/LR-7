@@ -2,7 +2,6 @@ import { LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/entities/user';
 
-/** Выход из системы (кнопка в боковом меню). */
 export function LogoutButton({ onNavigate }: { onNavigate?: () => void }) {
   const logout = useAuthStore((s) => s.logout);
   const navigate = useNavigate();

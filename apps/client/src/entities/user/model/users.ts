@@ -13,7 +13,6 @@ interface UsersState {
   remove: (id: number) => Promise<void>;
 }
 
-/** Управление учётными записями (раздел «Пользователи»). */
 export const useUsersStore = create<UsersState>((set, get) => ({
   items: [],
   total: 0,

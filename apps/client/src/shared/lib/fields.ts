@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-/** Общие поля и правила валидации форм (перенесены из прежних схем без изменений). */
 export const toNumber = (v: string) => Number(v.replace(',', '.'));
 
 export const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;

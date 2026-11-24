@@ -56,7 +56,6 @@ export class CompaniesService {
     return { id, exists: (await this.prisma.company.count({ where: { id } })) > 0 };
   }
 
-  /** Путь к фото задаёт только сервер; поля photo/removePhoto из тела запроса игнорируются. */
   async create(dto: CreateCompanyDto, file?: Express.Multer.File) {
     const { photo: _photo, removePhoto: _removePhoto, ...rest } = dto;
     const data: Prisma.CompanyUncheckedCreateInput = {

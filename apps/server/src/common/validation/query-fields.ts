@@ -1,10 +1,5 @@
 import { z } from 'zod';
 
-/**
- * Фабрики полей query-параметров.
- * Пустая строка = параметр отсутствует; при повторе параметра берётся первое значение;
- * тексты ошибок сохранены из прежней реализации API дословно.
- */
 const normalize = (value: unknown): string | undefined => {
   let v = value;
   if (Array.isArray(v)) v = v[0];
@@ -13,7 +8,6 @@ const normalize = (value: unknown): string | undefined => {
   return v === '' ? undefined : (v as string);
 };
 
-/** Целое число с проверкой диапазона. */
 export const qInt = (key: string, min = 1, max = Number.MAX_SAFE_INTEGER) =>
   z.preprocess(
     normalize,
@@ -25,7 +19,6 @@ export const qInt = (key: string, min = 1, max = Number.MAX_SAFE_INTEGER) =>
       .optional(),
   );
 
-/** Число (запятая как десятичный разделитель допустима). */
 export const qNumber = (key: string) =>
   z.preprocess(
     normalize,
@@ -36,7 +29,6 @@ export const qNumber = (key: string) =>
       .optional(),
   );
 
-/** Дата ГГГГ-ММ-ДД → Date (UTC). */
 export const qDate = (key: string) =>
   z.preprocess(
     normalize,
@@ -50,10 +42,8 @@ export const qDate = (key: string) =>
       .optional(),
   );
 
-/** Строка (поиск, фильтры «содержит»). */
 export const qString = () => z.preprocess(normalize, z.string().optional());
 
-/** Поле сортировки — только из разрешённого списка. */
 export const qSortBy = (fields: string[], fallback: string) =>
   z
     .preprocess(
@@ -67,7 +57,6 @@ export const qSortBy = (fields: string[], fallback: string) =>
     )
     .transform((v) => v ?? fallback);
 
-/** Направление сортировки: asc или desc (регистр не важен). */
 export const qOrder = (fallback: 'asc' | 'desc') =>
   z
     .preprocess(
