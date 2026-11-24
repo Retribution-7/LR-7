@@ -7,8 +7,8 @@ import '@fontsource/ibm-plex-sans/cyrillic-600.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import App from './App';
-import './index.css';
+import App from './app/App';
+import './app/styles/index.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
