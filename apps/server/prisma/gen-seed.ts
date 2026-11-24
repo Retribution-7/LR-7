@@ -85,7 +85,7 @@ while (works.length < 35) {
 works.sort((a, b) => a.workDate.localeCompare(b.workDate));
 
 const data = { categories, companies, employees, works };
-fs.writeFileSync(path.join(import.meta.dirname, 'seed-data.json'), JSON.stringify(data, null, 2) + '\n', 'utf-8');
+fs.writeFileSync(path.join(__dirname, 'seed-data.json'), JSON.stringify(data, null, 2) + '\n', 'utf-8');
 
 const counts = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v.length]));
 console.log(counts, 'total', Object.values(counts).reduce((a, b) => a + b, 0));

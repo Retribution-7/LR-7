@@ -56,6 +56,7 @@ model User {
   passwordHash String    @db.VarChar(100)
   resetTokenHash    String?   @db.VarChar(64)
   resetTokenExpiresAt DateTime?
+  passwordChangedAt DateTime?
   roleId       Int
   role         Role      @relation(fields: [roleId], references: [id], onDelete: Restrict)
   refreshTokens RefreshToken[]
