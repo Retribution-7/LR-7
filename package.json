@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "workspaces": ["apps/server", "apps/client"],
+  "workspaces": [
+    "apps/server",
+    "apps/client"
+  ],
   "scripts": {
     "dev": "concurrently --kill-others --names server,client \"bun run dev:server\" \"bun run dev:client\"",
     "dev:client": "cd apps/client && bun run dev",
