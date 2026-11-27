@@ -15,11 +15,11 @@
     "typecheck": "cd apps/server && bun run typecheck && cd ../client && bun run typecheck"
   },
   "dependencies": {
-    "zod": "^3.23.8"
+    "audit-lab": "."
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "concurrently": "^10.0.6",
-    "typescript": "^5.9.0"
+    "@types/node": "26.6.11",
+    "concurrently": "10.0.7",
+    "typescript": "6.0.3"
   }
 }
