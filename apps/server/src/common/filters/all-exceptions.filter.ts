@@ -1,8 +1,12 @@
 import { ArgumentsHost, BadRequestException, Catch, ExceptionFilter, HttpException, NotFoundException, PayloadTooLargeException } from '@nestjs/common';
-import type { Response } from 'express';
 import { Prisma } from '../../generated/prisma/client';
 import { HttpError } from '../exceptions/http-error';
 import { ValidationError } from '../exceptions/validation-error';
+
+interface HttpResponse {
+  status(code: number): this;
+  json(body: unknown): unknown;
+}
 
 interface MulterLikeError {
   name: string;
@@ -20,7 +24,7 @@ const isMulterError = (e: unknown): e is MulterLikeError =>
 export class AllExceptionsFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
-    const res = ctx.getResponse<Response>();
+    const res = ctx.getResponse<HttpResponse>();
     const req = ctx.getRequest<{ method: string; originalUrl: string; headers?: Record<string, string | undefined> }>();
 
     if (exception instanceof ValidationError) {
