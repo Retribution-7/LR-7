@@ -8,11 +8,11 @@ export const changePasswordFormSchema = z
     confirmPassword: required('Подтверждение пароля'),
   })
   .refine((v) => v.newPassword === v.confirmPassword, {
-    message: 'Пароли не совпадают',
+    error: 'Пароли не совпадают',
     path: ['confirmPassword'],
   })
   .refine((v) => v.newPassword !== v.oldPassword, {
-    message: 'Новый пароль должен отличаться от текущего',
+    error: 'Новый пароль должен отличаться от текущего',
     path: ['newPassword'],
   });
 

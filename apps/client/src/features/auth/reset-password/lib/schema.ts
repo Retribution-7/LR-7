@@ -7,7 +7,7 @@ export const resetPasswordFormSchema = z
     confirmPassword: required('Подтверждение пароля'),
   })
   .refine((v) => v.newPassword === v.confirmPassword, {
-    message: 'Пароли не совпадают',
+    error: 'Пароли не совпадают',
     path: ['confirmPassword'],
   });
 
