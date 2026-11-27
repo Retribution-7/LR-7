@@ -8,7 +8,7 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-      <div className="w-full max-w-sm rounded-lg border bg-card p-6 shadow-sm">
+      <div className="w-full max-w-sm rounded-lg border bg-card p-6 shadow-xs">
         <h1 className="mb-1 text-xl font-semibold">Вход в систему</h1>
         <p className="mb-4 text-sm text-muted-foreground">Учёт работ сотрудников аудиторской фирмы</p>
         <LoginForm />
