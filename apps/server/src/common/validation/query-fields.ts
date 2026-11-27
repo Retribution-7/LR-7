@@ -50,9 +50,11 @@ export const qSortBy = (fields: string[], fallback: string) =>
       normalize,
       z
         .string()
-        .refine((s) => fields.includes(s), (s) => ({
-          message: `Сортировка по полю «${s}» недоступна. Допустимо: ${fields.join(', ')}`,
-        }))
+        .refine((s) => fields.includes(s), {
+          error: (iss) => ({
+            message: `Сортировка по полю «${String(iss.input)}» недоступна. Допустимо: ${fields.join(', ')}`,
+          }),
+        })
         .optional(),
     )
     .transform((v) => v ?? fallback);

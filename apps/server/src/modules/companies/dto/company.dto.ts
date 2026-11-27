@@ -6,12 +6,12 @@ const removePhotoField = z.unknown().optional();
 
 export const companyCreateSchema = z.object({
   name: z
-    .string({ required_error: 'Название: обязательное поле' })
+    .string({ error: (iss) => (iss.input === undefined ? 'Название: обязательное поле' : undefined) })
     .trim()
     .min(2, 'Название: минимум 2 символа')
     .max(150, 'Название: максимум 150 символов'),
   address: z
-    .string({ required_error: 'Адрес: обязательное поле' })
+    .string({ error: (iss) => (iss.input === undefined ? 'Адрес: обязательное поле' : undefined) })
     .trim()
     .min(5, 'Адрес: минимум 5 символов')
     .max(255, 'Адрес: максимум 255 символов'),

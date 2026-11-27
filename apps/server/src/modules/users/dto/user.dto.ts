@@ -3,7 +3,7 @@ import { qInt } from '../../../common/validation/query-fields';
 
 export const userRoleSchema = z.object({
   role: z.enum(['admin', 'user'], {
-    errorMap: () => ({ message: 'Роль: допустимо admin или user' }),
+    error: 'Роль: допустимо admin или user',
   }),
 });
 export type UpdateUserRoleDto = z.infer<typeof userRoleSchema>;

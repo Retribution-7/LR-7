@@ -3,12 +3,12 @@ import { qInt, qNumber, qOrder, qSortBy, qString } from '../../../common/validat
 
 export const categoryCreateSchema = z.object({
   name: z
-    .string({ required_error: 'Название: обязательное поле' })
+    .string({ error: (iss) => (iss.input === undefined ? 'Название: обязательное поле' : undefined) })
     .trim()
     .min(2, 'Название: минимум 2 символа')
     .max(50, 'Название: максимум 50 символов'),
   hourlyRate: z.coerce
-    .number({ invalid_type_error: 'Ставка: ожидается число' })
+    .number({ error: 'Ставка: ожидается число' })
     .positive('Ставка: должна быть больше 0')
     .max(1_000_000, 'Ставка: слишком большое значение')
     .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, 'Ставка: не более 2 знаков после запятой'),

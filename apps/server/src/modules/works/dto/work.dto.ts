@@ -10,7 +10,7 @@ export const workCreateSchema = z.object({
     'Дата работы: не может быть в будущем',
   ),
   hoursWorked: z.coerce
-    .number({ invalid_type_error: 'Часы: ожидается число' })
+    .number({ error: 'Часы: ожидается число' })
     .positive('Часы: должно быть больше 0')
     .max(MAX_HOURS_PER_DAY, `Часы: не более ${MAX_HOURS_PER_DAY} за одну работу`)
     .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, 'Часы: не более 2 знаков после запятой'),

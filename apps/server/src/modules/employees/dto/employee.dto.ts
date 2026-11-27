@@ -6,13 +6,13 @@ const removePhotoField = z.unknown().optional();
 
 export const employeeCreateSchema = z.object({
   fullName: z
-    .string({ required_error: 'Ф.И.О.: обязательное поле' })
+    .string({ error: (iss) => (iss.input === undefined ? 'Ф.И.О.: обязательное поле' : undefined) })
     .trim()
     .min(5, 'Ф.И.О.: минимум 5 символов')
     .max(150, 'Ф.И.О.: максимум 150 символов')
     .regex(/^[\p{L}][\p{L}\s.'-]*$/u, 'Ф.И.О.: допустимы только буквы, пробелы, точка, дефис'),
   passportNumber: z
-    .string({ required_error: 'Номер паспорта: обязательное поле' })
+    .string({ error: (iss) => (iss.input === undefined ? 'Номер паспорта: обязательное поле' : undefined) })
     .trim()
     .toUpperCase()
     .regex(/^[A-Z]{2}\d{7}$/, 'Номер паспорта: 2 латинские буквы и 7 цифр (например, MP1234567)'),
