@@ -60,7 +60,7 @@ export function WorkFormDialog({ open, onOpenChange, item, preset, onSaved }: Pr
           }
         : { ...empty, ...preset },
     );
-  }, [open, item, preset, reset, loadEmployees, loadCompanies]);
+  }, [open, item, preset?.employeeId, preset?.companyId, reset, loadEmployees, loadCompanies]);
 
   const onSubmit = handleSubmit(async (v) => {
     try {

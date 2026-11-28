@@ -1,6 +1,5 @@
 import { create } from 'zustand';
-import { api } from '../api';
-import type { Paged } from '../types';
+import { fetchAll } from '../api';
 
 export interface LookupState<T extends { id: number }> {
   items: T[];
@@ -15,8 +14,9 @@ export function createLookupStore<T extends { id: number }>(resource: string, so
     loaded: false,
     async reload() {
       try {
-        const { data } = await api.get<Paged<T>>(`/${resource}`, { params: { limit: 100, sortBy } });
-        set({ items: data.data, loaded: true });
+        // все страницы: выпадающие списки не должны молча терять записи
+        const items = await fetchAll<T>(resource, { sortBy });
+        set({ items, loaded: true });
       } catch {
       }
     },

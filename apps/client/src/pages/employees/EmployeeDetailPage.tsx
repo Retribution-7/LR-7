@@ -1,15 +1,13 @@
 import { ArrowLeft, Pencil, Plus, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ConfirmDelete, NotFoundBlock, Photo, Table, TBody, TD, TH, THead, TR } from '@/shared/ui';
 import { Button } from '@/shared/ui';
 import { EmployeeFormDialog } from '@/features/employee';
 import { WorkFormDialog } from '@/features/work';
-import { api } from '@/shared/api';
-import type { Paged } from '@/shared/types';
+import { fetchAll, toApiError, useDetail } from '@/shared/api';
 import type { Employee } from '@/entities/employee';
 import type { Work } from '@/entities/work';
-import { useDetail } from '@/shared/api';
 import { ageFrom, formatDate, formatNumber } from '@/shared/lib';
 import { useEmployeesStore } from '@/entities/employee';
 import { useAuthStore } from '@/entities/user';
@@ -22,21 +20,29 @@ export default function EmployeeDetailPage() {
   const { data: emp, loading, notFound, error, reload } = useDetail<Employee>('employees', id);
 
   const [works, setWorks] = useState<Work[]>([]);
+  const [worksError, setWorksError] = useState<string | null>(null);
+  const worksSeq = useRef(0);
   const [editOpen, setEditOpen] = useState(false);
   const [workOpen, setWorkOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin');
 
   const loadWorks = useCallback(async () => {
+    const my = ++worksSeq.current;
     try {
-      const res = await api.get<Paged<Work>>('/works', { params: { employeeId: id, limit: 100, sortBy: 'workDate', order: 'desc' } });
-      setWorks(res.data.data);
-    } catch {
+      const items = await fetchAll<Work>('works', { employeeId: id, sortBy: 'workDate', order: 'desc' });
+      if (my !== worksSeq.current) return;
+      setWorks(items);
+      setWorksError(null);
+    } catch (e) {
+      if (my !== worksSeq.current) return;
       setWorks([]);
+      setWorksError(toApiError(e).message);
     }
   }, [id]);
 
   useEffect(() => {
+    setWorks([]);
     void loadWorks();
   }, [loadWorks]);
 
@@ -91,7 +97,9 @@ export default function EmployeeDetailPage() {
         <Button size="sm" onClick={() => setWorkOpen(true)}><Plus className="h-4 w-4" /> Добавить работу</Button>
       </div>
       <div className="mt-3 rounded-lg border bg-card">
-        {works.length === 0 ? (
+        {worksError ? (
+          <p className="p-6 text-center text-sm text-destructive" role="alert">Не удалось загрузить работы: {worksError}</p>
+        ) : works.length === 0 ? (
           <p className="p-6 text-center text-sm text-muted-foreground">Работ пока нет.</p>
         ) : (
           <Table>
