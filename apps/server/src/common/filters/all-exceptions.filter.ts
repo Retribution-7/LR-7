@@ -83,12 +83,24 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return;
     }
 
-    if ((exception as { type?: string })?.type === 'entity.parse.failed') {
+    // Nest 12's Express adapter maps body-parser http-errors to HttpException
+    // (ExpressAdapter.mapException), preserving the original error in `cause`.
+    const root = (exception as { cause?: unknown }).cause ?? exception;
+
+    if ((root as { type?: string })?.type === 'entity.parse.failed') {
       res.status(400).json({ error: 'BadRequest', message: 'Некорректный JSON в теле запроса' });
       return;
     }
 
-    if ((exception as { type?: string })?.type === 'entity.too.large') {
+    if ((root as { type?: string })?.type === 'entity.too.large') {
+      res.status(413).json({ error: 'PayloadTooLarge', message: 'Слишком большое тело запроса (максимум 100 КБ)' });
+      return;
+    }
+
+    if (
+      exception instanceof PayloadTooLargeException ||
+      (exception instanceof HttpException && exception.getStatus() === 413)
+    ) {
       res.status(413).json({ error: 'PayloadTooLarge', message: 'Слишком большое тело запроса (максимум 100 КБ)' });
       return;
     }
