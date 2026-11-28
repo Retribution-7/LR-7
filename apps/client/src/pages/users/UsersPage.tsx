@@ -84,10 +84,7 @@ export default function UsersPage() {
         open={!!deleting}
         title="Удалить пользователя?"
         description={deleting ? `Учётная запись «${deleting.username}» будет удалена без возможности восстановления.` : ''}
-        onConfirm={async () => {
-          if (deleting) await s.remove(deleting.id);
-          setDeleting(null);
-        }}
+        onConfirm={async () => (deleting ? s.remove(deleting.id) : true)}
         onClose={() => setDeleting(null)}
       />
     </>

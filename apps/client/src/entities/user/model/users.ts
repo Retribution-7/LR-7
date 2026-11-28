@@ -1,6 +1,5 @@
 import { create } from 'zustand';
-import { api, toApiError, type ApiError } from '../../../shared/api';
-import type { Paged } from '../../../shared/types';
+import { api, fetchAll, toApiError } from '../../../shared/api';
 import { notifyError } from '../../../shared/lib/notify';
 import type { Role, User } from './types';
 
@@ -9,8 +8,8 @@ interface UsersState {
   total: number;
   loading: boolean;
   load: () => Promise<void>;
-  setRole: (id: number, role: Role) => Promise<void>;
-  remove: (id: number) => Promise<void>;
+  setRole: (id: number, role: Role) => Promise<boolean>;
+  remove: (id: number) => Promise<boolean>;
 }
 
 export const useUsersStore = create<UsersState>((set, get) => ({
@@ -21,8 +20,9 @@ export const useUsersStore = create<UsersState>((set, get) => ({
   load: async () => {
     set({ loading: true });
     try {
-      const { data } = await api.get<Paged<User>>('/users', { params: { limit: 100 } });
-      set({ items: data.data, total: data.total, loading: false });
+      // все страницы: список пользователей не должен обрезаться на 100 записях
+      const items = await fetchAll<User>('users');
+      set({ items, total: items.length, loading: false });
     } catch (e) {
       set({ loading: false });
       notifyError('Не удалось загрузить пользователей', toApiError(e).message);
@@ -33,10 +33,10 @@ export const useUsersStore = create<UsersState>((set, get) => ({
     try {
       const { data } = await api.patch<User>(`/users/${id}`, { role });
       set({ items: get().items.map((u) => (u.id === id ? data : u)) });
+      return true;
     } catch (e) {
-      const err = e as ApiError;
-      notifyError('Не удалось изменить роль', err.message);
-      throw e;
+      notifyError('Не удалось изменить роль', toApiError(e).message);
+      return false;
     }
   },
 
@@ -44,10 +44,10 @@ export const useUsersStore = create<UsersState>((set, get) => ({
     try {
       await api.delete(`/users/${id}`);
       set({ items: get().items.filter((u) => u.id !== id), total: get().total - 1 });
+      return true;
     } catch (e) {
-      const err = e as ApiError;
-      notifyError('Не удалось удалить пользователя', err.message);
-      throw e;
+      notifyError('Не удалось удалить пользователя', toApiError(e).message);
+      return false;
     }
   },
 }));

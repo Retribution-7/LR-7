@@ -22,10 +22,14 @@ export function ConfirmDelete({ open, title, description, onConfirm, onClose }: 
   const confirm = async () => {
     setBusy(true);
     try {
-      await onConfirm();
+      const result = await onConfirm();
+      // false — вызывающая сторона сообщает, что операция не удалась;
+      // в этом случае диалог остаётся открытым.
+      if (result !== false) onClose();
+    } catch {
+      // Ошибка уже показана вызывающей стороной; диалог остаётся открытым.
     } finally {
       setBusy(false);
-      onClose();
     }
   };
 

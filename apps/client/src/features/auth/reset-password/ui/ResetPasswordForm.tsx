@@ -2,9 +2,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import type { ApiError } from '@/shared/api';
-import { api } from '@/shared/api';
-import { applyServerErrors, notifySuccess } from '@/shared/lib';
+import { api, toApiError } from '@/shared/api';
+import { applyServerErrors, notifyError, notifySuccess } from '@/shared/lib';
 import { Button, FormField, Input } from '@/shared/ui';
 import { resetPasswordFormSchema, type ResetPasswordFormValues } from '../lib/schema';
 
@@ -26,12 +25,16 @@ export function ResetPasswordForm() {
       notifySuccess('Пароль восстановлен', 'Войдите с новым паролем');
       navigate('/login', { replace: true });
     } catch (e) {
-      const err = e as ApiError;
+      const err = toApiError(e);
       if (err.status === 400 && err.details?.some((d) => d.path === 'token')) {
         setTokenError(true);
         return;
       }
-      if (!applyServerErrors(err, setError, ['newPassword', 'confirmPassword'])) setTokenError(true);
+      if (!applyServerErrors(err, setError, ['newPassword', 'confirmPassword'])) {
+        // Ошибка, не относящаяся к полям и токену (сеть, 500…), — показываем её,
+        // не объявляя ссылку недействительной.
+        notifyError('Не удалось восстановить пароль', err.message);
+      }
     }
   });
 
