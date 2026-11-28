@@ -78,12 +78,14 @@ export class WorksService {
       _sum: { hoursWorked: true },
       where: { employeeId, workDate, ...(excludeId ? { id: { not: excludeId } } : {}) },
     });
-    const already = Number(agg._sum.hoursWorked ?? 0);
-    if (already + hours > MAX_HOURS_PER_DAY) {
+    // Сравнение в целых «сотых часа»: IEEE754 даёт 7.7+7.7+8.6 = 24.000000000000004
+    const alreadyCents = Math.round(Number(agg._sum.hoursWorked ?? 0) * 100);
+    const hoursCents = Math.round(hours * 100);
+    if (alreadyCents + hoursCents > MAX_HOURS_PER_DAY * 100) {
       throw new ValidationError([
         {
           path: 'hoursWorked',
-          message: `Сотрудник уже отработал ${already} ч. за ${workDate.toISOString().slice(0, 10)}; суммарно за день не более ${MAX_HOURS_PER_DAY} ч.`,
+          message: `Сотрудник уже отработал ${alreadyCents / 100} ч. за ${workDate.toISOString().slice(0, 10)}; суммарно за день не более ${MAX_HOURS_PER_DAY} ч.`,
         },
       ]);
     }
@@ -98,16 +100,20 @@ export class WorksService {
   }
 
   async update(id: number, dto: UpdateWorkDto) {
-    const current = await this.findOrFail(id);
-    const employeeId = dto.employeeId ?? current.employeeId;
     return this.prisma.$transaction(async (tx) => {
+      // Блокируем строку работы: параллельные изменения одной записи
+      // сериализуются, и проверка лимита видит актуальные значения.
+      await tx.$executeRaw`SELECT id FROM works WHERE id = ${id} FOR UPDATE`;
+      const current = await tx.work.findUnique({ where: { id } });
+      if (!current) throw new HttpError(404, `${LABEL} с id=${id} не найден(а)`);
+      const employeeId = dto.employeeId ?? current.employeeId;
       await this.lockEmployee(tx, employeeId);
       await this.assertDailyLimit(
         tx,
         employeeId,
         dto.workDate ?? current.workDate,
         dto.hoursWorked ?? Number(current.hoursWorked),
-        current.id,
+        id,
       );
       return tx.work.update({ where: { id }, data: dto, include: DETAIL_INCLUDE });
     });
