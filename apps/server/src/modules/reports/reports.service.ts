@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import type { PayrollQuery } from './dto/report.dto';
 
@@ -36,7 +37,7 @@ export class ReportsService {
   async payroll(query: PayrollQuery): Promise<PayrollReport> {
     const { year, month, companyId } = query;
 
-    const where: Record<string, unknown> = {};
+    const where: Prisma.WorkWhereInput = {};
     if (companyId) where.companyId = companyId;
     if (year) {
       where.workDate = month
