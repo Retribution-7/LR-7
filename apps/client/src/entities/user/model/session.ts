@@ -31,8 +31,11 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       const { data } = await api.get<User>('/auth/me');
       set({ user: data, initializing: false });
-    } catch {
-      clearSession();
+    } catch (e) {
+      // Стираем сессию только при явном отказе в авторизации (после попытки
+      // рефреша); сетевой сбой не должен уничтожать сохранённые токены.
+      const err = toApiError(e);
+      if (err.status === 401 || err.status === 403) clearSession();
       set({ user: null, initializing: false });
     }
   },

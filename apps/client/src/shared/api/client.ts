@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { API_URL } from '../config';
-import { getRefreshToken, getToken, setRefreshToken, setToken } from './session';
+import { getRefreshToken, getSessionEpoch, getToken, setRefreshToken, setToken } from './session';
 
 export const api = axios.create({ baseURL: API_URL });
 
@@ -21,7 +21,12 @@ const refreshSession = (): Promise<TokenPair> => {
   refreshInFlight ??= (async () => {
     const refreshToken = getRefreshToken();
     if (!refreshToken) throw new Error('Refresh-токен отсутствует');
+    const epoch = getSessionEpoch();
     const { data } = await axios.post<TokenPair>(`${API_URL}/auth/refresh`, { refreshToken });
+    if (epoch !== getSessionEpoch()) {
+      // Сессия завершилась во время обновления — не восстанавливаем токены
+      throw new Error('Сессия завершена');
+    }
     setToken(data.token);
     setRefreshToken(data.refreshToken);
     return data;
@@ -41,7 +46,11 @@ api.interceptors.response.use(undefined, async (error) => {
   const original = error.config;
   if (axios.isAxiosError(error) && error.response?.status === 401 && original && !original._retry) {
     const url = original.url ?? '';
-    if (!url.includes('/auth/')) {
+    // Рефреш не выполняется только для эндпоинтов, где 401 — это штатный ответ.
+    // /auth/me и /auth/change-password проходят рефреш, чтобы истёкший
+    // access-токен не разлогинивал пользователя при загрузке страницы.
+    const noRefresh = ['/auth/login', '/auth/register', '/auth/logout', '/auth/forgot-password', '/auth/reset-password', '/auth/refresh'];
+    if (!noRefresh.some((p) => url.includes(p))) {
       original._retry = true;
       try {
         const { token } = await refreshSession();
