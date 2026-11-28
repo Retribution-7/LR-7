@@ -3,7 +3,9 @@ import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import type { PayrollQuery } from './dto/report.dto';
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
+// Округление до копеек; +1e-7 компенсирует двоичное представление
+// (1.005 * 100 = 100.4999…), сохраняя банковское округление вверх.
+const r2 = (n: number) => Math.round(n * 100 + 1e-7) / 100;
 
 export interface PayrollRow {
   workId: number;
@@ -39,10 +41,10 @@ export class ReportsService {
 
     const where: Prisma.WorkWhereInput = {};
     if (companyId) where.companyId = companyId;
-    if (year) {
-      where.workDate = month
-        ? { gte: new Date(Date.UTC(year, month - 1, 1)), lt: new Date(Date.UTC(year, month, 1)) }
-        : { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) };
+    if (year && month) {
+      where.workDate = { gte: new Date(Date.UTC(year, month - 1, 1)), lt: new Date(Date.UTC(year, month, 1)) };
+    } else if (year) {
+      where.workDate = { gte: new Date(Date.UTC(year, 0, 1)), lt: new Date(Date.UTC(year + 1, 0, 1)) };
     }
 
     const works = await this.prisma.work.findMany({
