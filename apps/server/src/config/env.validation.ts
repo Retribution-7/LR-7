@@ -12,5 +12,6 @@ export function validateEnv(config: Record<string, unknown>): Record<string, unk
   if (!parsed.success) {
     throw new Error(`Ошибка конфигурации: ${parsed.error.issues[0].message}`);
   }
-  return config;
+  // исходные ключи сохраняются, значения схемы (с коэрцией) поверх них
+  return { ...config, ...parsed.data };
 }

@@ -16,38 +16,42 @@ async function main() {
   try {
     const data: SeedData = JSON.parse(fs.readFileSync(path.join(__dirname, 'seed-data.json'), 'utf-8'));
 
-    await prisma.$executeRawUnsafe('TRUNCATE TABLE "works", "employees", "companies", "categories", "users", "roles" RESTART IDENTITY CASCADE');
+    await prisma.$transaction(async (tx) => {
+      // Пользователи и роли не удаляются: пересев демо-данных не должен
+      // уничтожать существующие учётные записи.
+      await tx.$executeRawUnsafe('TRUNCATE TABLE "works", "employees", "companies", "categories" RESTART IDENTITY CASCADE');
 
-    const categoryIds = new Map<string, number>();
-    for (const c of data.categories) {
-      categoryIds.set(c.name, (await prisma.category.create({ data: c })).id);
-    }
+      const categoryIds = new Map<string, number>();
+      for (const c of data.categories) {
+        categoryIds.set(c.name, (await tx.category.create({ data: c })).id);
+      }
 
-    const companyIds = new Map<string, number>();
-    for (const c of data.companies) {
-      companyIds.set(c.name, (await prisma.company.create({ data: c })).id);
-    }
+      const companyIds = new Map<string, number>();
+      for (const c of data.companies) {
+        companyIds.set(c.name, (await tx.company.create({ data: c })).id);
+      }
 
-    const employeeIds = new Map<string, number>();
-    for (const { categoryName, ...e } of data.employees) {
-      const created = await prisma.employee.create({
-        data: { ...e, birthDate: new Date(e.birthDate), categoryId: categoryIds.get(categoryName)! },
-      });
-      employeeIds.set(e.passportNumber, created.id);
-    }
+      const employeeIds = new Map<string, number>();
+      for (const { categoryName, ...e } of data.employees) {
+        const created = await tx.employee.create({
+          data: { ...e, birthDate: new Date(e.birthDate), categoryId: categoryIds.get(categoryName)! },
+        });
+        employeeIds.set(e.passportNumber, created.id);
+      }
 
-    for (const w of data.works) {
-      await prisma.work.create({
-        data: {
-          employeeId: employeeIds.get(w.employeePassport)!,
-          companyId: companyIds.get(w.companyName)!,
-          workDate: new Date(w.workDate),
-          hoursWorked: w.hoursWorked,
-        },
-      });
-    }
+      for (const w of data.works) {
+        await tx.work.create({
+          data: {
+            employeeId: employeeIds.get(w.employeePassport)!,
+            companyId: companyIds.get(w.companyName)!,
+            workDate: new Date(w.workDate),
+            hoursWorked: w.hoursWorked,
+          },
+        });
+      }
 
-    await seedUsers(prisma);
+      await seedUsers(tx);
+    });
 
     console.log(
       `Готово: категорий ${data.categories.length}, предприятий ${data.companies.length}, ` +

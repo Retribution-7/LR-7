@@ -7,7 +7,7 @@ const USERS = [
   { username: 'user', password: 'User1234', role: 'user' },
 ];
 
-export async function seedUsers(prisma: PrismaService): Promise<void> {
+export async function seedUsers(prisma: Pick<PrismaService, 'role' | 'user'>): Promise<void> {
   for (const roleName of ['admin', 'user']) {
     await prisma.role.upsert({
       where: { name: roleName },
