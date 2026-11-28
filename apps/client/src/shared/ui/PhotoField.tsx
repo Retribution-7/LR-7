@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Photo } from './Photo';
 import { Button } from './button';
 
@@ -16,8 +16,16 @@ const MAX = 5 * 1024 * 1024;
 
 export function PhotoField({ kind, currentPhoto, file, removePhoto, onFile, onRemove }: Props) {
   const [error, setError] = useState<string>();
-  const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
-  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  const [preview, setPreview] = useState<string | null>(null);
+  useEffect(() => {
+    if (!file) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   const pick = (f: File | undefined) => {
     setError(undefined);
@@ -43,7 +51,13 @@ export function PhotoField({ kind, currentPhoto, file, removePhoto, onFile, onRe
           <input
             type="file"
             accept={TYPES.join(',')}
-            onChange={(e) => pick(e.target.files?.[0])}
+            onChange={(e) => {
+              const picked = e.target.files?.[0];
+              // сбрасываем значение, чтобы повторный выбор того же файла
+              // снова вызвал onChange
+              e.target.value = '';
+              pick(picked);
+            }}
             aria-label="Выбрать фото"
             className="max-w-full text-sm file:mr-3 file:rounded-md file:border file:bg-card file:px-3 file:py-1.5 file:text-sm hover:file:bg-muted"
           />
