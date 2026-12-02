@@ -45,7 +45,7 @@ export function PhotoField({ kind, currentPhoto, file, removePhoto, onFile, onRe
         {preview ? (
           <img src={preview} alt="Предпросмотр" className="h-20 w-20 rounded-md object-cover" />
         ) : (
-          <Photo src={shown} alt="Текущее фото" kind={kind} className="h-20 w-20" />
+          <Photo src={shown} alt="Текущее фото" kind={kind} fallback="icon" className="h-20 w-20" />
         )}
         <div className="flex flex-col items-start gap-2">
           <input
