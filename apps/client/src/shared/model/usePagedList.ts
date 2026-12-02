@@ -24,11 +24,6 @@ const makeParams = (sortBy: string, order: 'asc' | 'desc'): ListParams => ({
   filters: {},
 });
 
-/**
- * Жизненный цикл пагинированного списка: данные и статус запроса живут в
- * компоненте-владельце экрана и умирают вместе с ним. Это локальное состояние
- * запроса к api сущности, а не глобальный стор.
- */
 export function usePagedList<T>(
   fetchPage: (params: ListParams) => Promise<Paged<T>>,
   defaults: { sortBy: string; order?: 'asc' | 'desc' },

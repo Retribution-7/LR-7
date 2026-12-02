@@ -11,7 +11,6 @@ export interface ApiError {
   details?: FieldIssue[];
 }
 
-/** Ошибка, уже нормализованная через toApiError. */
 export function isApiError(e: unknown): e is ApiError {
   return (
     typeof e === 'object' &&

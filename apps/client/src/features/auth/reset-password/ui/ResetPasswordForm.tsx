@@ -31,8 +31,6 @@ export function ResetPasswordForm() {
         return;
       }
       if (!applyServerErrors(err, setError, ['newPassword', 'confirmPassword'])) {
-        // Ошибка, не относящаяся к полям и токену (сеть, 500…), — показываем её,
-        // не объявляя ссылку недействительной.
         notifyError('Не удалось восстановить пароль', err.message);
       }
     }

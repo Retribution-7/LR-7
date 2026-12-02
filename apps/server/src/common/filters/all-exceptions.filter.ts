@@ -83,8 +83,6 @@ export class AllExceptionsFilter implements ExceptionFilter {
       return;
     }
 
-    // Nest 12's Express adapter maps body-parser http-errors to HttpException
-    // (ExpressAdapter.mapException), preserving the original error in `cause`.
     const root = (exception as { cause?: unknown }).cause ?? exception;
 
     if ((root as { type?: string })?.type === 'entity.parse.failed') {

@@ -8,11 +8,6 @@ export interface AsyncList<T> {
   reload: () => Promise<void>;
 }
 
-/**
- * Локальный список из api сущности: справочник для селектов, админ-список
- * пользователей. Запрашивается при включении и живёт в компоненте — глобального
- * кеша нет, поэтому данные не могут устареть между экранами.
- */
 export function useList<T extends { id: number }>(
   fetcher: () => Promise<T[]>,
   enabled = true,

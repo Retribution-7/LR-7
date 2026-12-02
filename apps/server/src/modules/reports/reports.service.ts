@@ -3,8 +3,6 @@ import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import type { PayrollQuery } from './dto/report.dto';
 
-// Округление до копеек; +1e-7 компенсирует двоичное представление
-// (1.005 * 100 = 100.4999…), сохраняя банковское округление вверх.
 const r2 = (n: number) => Math.round(n * 100 + 1e-7) / 100;
 
 export interface PayrollRow {

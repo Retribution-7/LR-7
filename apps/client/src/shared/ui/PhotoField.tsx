@@ -53,8 +53,6 @@ export function PhotoField({ kind, currentPhoto, file, removePhoto, onFile, onRe
             accept={TYPES.join(',')}
             onChange={(e) => {
               const picked = e.target.files?.[0];
-              // сбрасываем значение, чтобы повторный выбор того же файла
-              // снова вызвал onChange
               e.target.value = '';
               pick(picked);
             }}

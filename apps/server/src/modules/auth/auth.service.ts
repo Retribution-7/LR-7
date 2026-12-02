@@ -22,8 +22,6 @@ const RESET_TTL_MS = 15 * 60 * 1000;
 
 const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 
-// Фиктивный хэш для выравнивания времени ответа: несуществующий логин
-// не должен отличаться по времени от неверного пароля.
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync('timing-equalizer', 10);
 
 export interface TokenPair {
@@ -88,8 +86,6 @@ export class AuthService {
     });
     if (!stored || stored.expiresAt <= new Date()) {
       if (stored) await this.prisma.refreshToken.deleteMany({ where: { id: stored.id } });
-      // Replay уже ротированного токена — признак кражи сессии:
-      // отзываем все refresh-токены пользователя.
       const reused = this.consumeRotated(hash);
       if (reused) {
         await this.revokeUserTokens(reused.userId);
@@ -102,8 +98,6 @@ export class AuthService {
       const { count } = await tx.refreshToken.deleteMany({ where: { id: stored.id } });
       if (count === 0) return null;
       const refreshToken = await this.createRefreshToken(tx, stored.userId);
-      // Пользователя читаем внутри транзакции: access-токен должен нести
-      // актуальные tokenVersion/роль, а не снимок до транзакции.
       const user = await tx.user.findUnique({ where: { id: stored.userId }, include: { role: true } });
       return { refreshToken, user };
     });
@@ -119,9 +113,6 @@ export class AuthService {
     };
   }
 
-  // Хэши недавно ротированных refresh-токенов для обнаружения повторного
-  // использования. Запись живёт до исходного срока годности токена;
-  // при накоплении просроченные записи вычищаются.
   private readonly rotatedTokens = new Map<string, { userId: number; expiresAt: number }>();
 
   private rememberRotated(hash: string, userId: number, expiresAt: Date): void {
@@ -202,7 +193,6 @@ export class AuthService {
         data: {
           passwordHash,
           tokenVersion: { increment: 1 },
-          // активная reset-ссылка аннулируется вместе со сменой пароля
           resetTokenHash: null,
           resetTokenExpiresAt: null,
         },
@@ -248,8 +238,6 @@ export class AuthService {
     });
     if (!user) throw invalidToken();
 
-    // Атомарное погашение токена (compare-and-swap): параллельный повторный
-    // запрос не применит пароль второй раз.
     const passwordHash = await bcrypt.hash(dto.newPassword, 10);
     const { count } = await this.prisma.$transaction(async (tx) => {
       const res = await tx.user.updateMany({

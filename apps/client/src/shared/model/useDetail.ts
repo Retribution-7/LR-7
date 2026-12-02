@@ -1,10 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toApiError } from '../api';
 
-/**
- * Запись по id: данные и статус запроса живут в компоненте-владельце экрана.
- * Функция чтения приходит из api сущности, поэтому слой не знает про эндпоинты.
- */
 export function useDetail<T>(fetchItem: (id: number) => Promise<T>, id: number) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
@@ -39,8 +35,6 @@ export function useDetail<T>(fetchItem: (id: number) => Promise<T>, id: number) 
   }, [id]);
 
   useEffect(() => {
-    // Смена записи: сбрасываем данные предыдущей, чтобы не показать
-    // чужую запись под новым id, пока идёт загрузка.
     setData(null);
     setNotFound(false);
     void reload();

@@ -21,8 +21,6 @@ interface AuthState {
   changePassword: (oldPassword: string, newPassword: string) => Promise<void>;
 }
 
-// Единственный стор сущности: текущая сессия нужна одновременно роутеру,
-// layout, формам и axios-интерцептору. Данные запросов сюда не попадают.
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   initializing: !!getToken(),
@@ -35,8 +33,6 @@ export const useAuthStore = create<AuthState>((set) => ({
     try {
       set({ user: await authApi.me(), initializing: false });
     } catch (e) {
-      // Стираем сессию только при явном отказе в авторизации (после попытки
-      // рефреша); сетевой сбой не должен уничтожать сохранённые токены.
       const err = toApiError(e);
       if (err.status === 401 || err.status === 403) clearSession();
       set({ user: null, initializing: false });

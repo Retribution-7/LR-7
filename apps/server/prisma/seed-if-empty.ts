@@ -17,7 +17,6 @@ async function main() {
     console.log('БД пуста — заполняю из prisma/seed-data.json…');
     const r = spawnSync('tsx', ['prisma/seed.ts'], { stdio: 'inherit', shell: true });
     if (r.status !== 0) {
-      // не process.exit(): иначе finally с $disconnect не выполнится
       process.exitCode = r.status ?? 1;
       return;
     }

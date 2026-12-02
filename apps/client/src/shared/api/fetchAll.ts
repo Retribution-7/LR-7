@@ -4,10 +4,6 @@ import { toApiError } from './errors';
 
 const PAGE_LIMIT = 100;
 
-/**
- * Загружает все страницы списка: сервер ограничивает `limit` значением 100,
- * поэтому запросы идут постранично, пока не будут получены все записи.
- */
 export async function fetchAll<T>(resource: string, params: Record<string, unknown> = {}): Promise<T[]> {
   try {
     const first = await api.get<Paged<T>>(`/${resource}`, { params: { ...params, page: 1, limit: PAGE_LIMIT } });

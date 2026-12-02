@@ -50,7 +50,6 @@
   :focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
-  /* Tailwind v3 preflight parity: v4 dropped `cursor: pointer` on buttons */
   button:not(:disabled),
   [role='button']:not(:disabled) {
     cursor: pointer;

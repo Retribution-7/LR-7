@@ -17,8 +17,6 @@ async function main() {
     const data: SeedData = JSON.parse(fs.readFileSync(path.join(__dirname, 'seed-data.json'), 'utf-8'));
 
     await prisma.$transaction(async (tx) => {
-      // Пользователи и роли не удаляются: пересев демо-данных не должен
-      // уничтожать существующие учётные записи.
       await tx.$executeRawUnsafe('TRUNCATE TABLE "works", "employees", "companies", "categories" RESTART IDENTITY CASCADE');
 
       const categoryIds = new Map<string, number>();

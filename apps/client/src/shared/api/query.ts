@@ -1,6 +1,5 @@
 import type { ListParams } from '../types';
 
-/** Разворачивает параметры списка в query-параметры запроса к API. */
 export const toListQuery = (params: ListParams): Record<string, string | number> => {
   const query: Record<string, string | number> = {
     page: params.page,

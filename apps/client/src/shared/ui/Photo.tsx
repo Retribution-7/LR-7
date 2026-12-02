@@ -7,7 +7,6 @@ interface Props {
   src?: string | null;
   alt: string;
   kind: 'person' | 'company';
-  /** Что показывать без загруженного фото: аватар из интернета или иконка. */
   fallback?: 'remote' | 'icon';
   className?: string;
 }
