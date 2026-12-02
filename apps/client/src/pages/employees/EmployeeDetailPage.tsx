@@ -5,19 +5,19 @@ import { ConfirmDelete, NotFoundBlock, Photo, Table, TBody, TD, TH, THead, TR } 
 import { Button } from '@/shared/ui';
 import { EmployeeFormDialog } from '@/features/employee';
 import { WorkFormDialog } from '@/features/work';
-import { fetchAll, toApiError, useDetail } from '@/shared/api';
-import type { Employee } from '@/entities/employee';
+import { toApiError } from '@/shared/api';
+import { deleteEmployee, getEmployee } from '@/entities/employee';
 import type { Work } from '@/entities/work';
-import { ageFrom, formatDate, formatNumber } from '@/shared/lib';
-import { useEmployeesStore } from '@/entities/employee';
+import { listWorksByEmployee } from '@/entities/work';
+import { ageFrom, deleteWithFeedback, formatDate, formatNumber } from '@/shared/lib';
+import { useDetail } from '@/shared/model';
 import { useAuthStore } from '@/entities/user';
 
 export default function EmployeeDetailPage() {
   const params = useParams();
   const id = Number(params.id);
   const navigate = useNavigate();
-  const remove = useEmployeesStore((s) => s.remove);
-  const { data: emp, loading, notFound, error, reload } = useDetail<Employee>('employees', id);
+  const { data: emp, loading, notFound, error, reload } = useDetail(getEmployee, id);
 
   const [works, setWorks] = useState<Work[]>([]);
   const [worksError, setWorksError] = useState<string | null>(null);
@@ -30,7 +30,7 @@ export default function EmployeeDetailPage() {
   const loadWorks = useCallback(async () => {
     const my = ++worksSeq.current;
     try {
-      const items = await fetchAll<Work>('works', { employeeId: id, sortBy: 'workDate', order: 'desc' });
+      const items = await listWorksByEmployee(id);
       if (my !== worksSeq.current) return;
       setWorks(items);
       setWorksError(null);
@@ -126,7 +126,10 @@ export default function EmployeeDetailPage() {
         open={deleteOpen}
         title="Удалить сотрудника?"
         description={`Сотрудник «${emp.fullName}» будет удалён вместе с фото. Если у него есть выполненные работы, удалить его не получится.`}
-        onConfirm={async () => { if (await remove(emp.id)) navigate('/employees'); }}
+        onConfirm={async () => {
+          await deleteWithFeedback(() => deleteEmployee(emp.id), 'Сотрудник удалён');
+          navigate('/employees');
+        }}
         onClose={() => setDeleteOpen(false)}
       />
     </>

@@ -11,3 +11,15 @@ export interface PublicUser {
   username: string;
   role: string;
 }
+
+export interface AuthResponse {
+  token: string;
+  refreshToken: string;
+  user: User;
+}
+
+export interface ChangePasswordResponse {
+  message: string;
+  token: string;
+  refreshToken: string;
+}

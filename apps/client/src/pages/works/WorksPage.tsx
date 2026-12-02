@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ConfirmDelete } from '@/shared/ui';
 import { FilterItem, ListToolbar, SelectFilter } from '@/widgets/data-table';
@@ -14,15 +14,14 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/shared/ui';
 import { Table, TBody, TD, THead, TR, TH } from '@/shared/ui';
 import { WorkFormDialog } from '@/features/work';
-import { useDetail } from '@/shared/api';
-import type { Work } from '@/entities/work';
-import { formatDate, formatNumber } from '@/shared/lib';
-import { useWorksStore } from '@/entities/work';
-import { useCompanyOptions } from '@/entities/company';
-import { useEmployeeOptions } from '@/entities/employee';
+import { deleteWork, getWork, listWorks, type Work } from '@/entities/work';
+import { getCompanyOptions } from '@/entities/company';
+import { getEmployeeOptions } from '@/entities/employee';
+import { deleteWithFeedback, formatDate, formatNumber } from '@/shared/lib';
+import { useDetail, useList, usePagedList } from '@/shared/model';
 
 function WorkDetailDialog({ id, onClose }: { id: number; onClose: () => void }) {
-  const { data, loading, notFound, error } = useDetail<Work>('works', id);
+  const { data, loading, notFound, error } = useDetail(getWork, id);
   const rate = data?.employee?.category?.hourlyRate ?? 0;
 
   return (
@@ -68,21 +67,18 @@ function WorkDetailDialog({ id, onClose }: { id: number; onClose: () => void }) 
 }
 
 export default function WorksPage() {
-  const s = useWorksStore();
-  const employees = useEmployeeOptions((s) => s.items);
-  const companies = useCompanyOptions((s) => s.items);
-  const loadEmployees = useEmployeeOptions((s) => s.load);
-  const loadCompanies = useCompanyOptions((s) => s.load);
+  const s = usePagedList(listWorks, { sortBy: 'workDate', order: 'desc' });
+  const employees = useList(getEmployeeOptions);
+  const companies = useList(getCompanyOptions);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Work | null>(null);
   const [deleting, setDeleting] = useState<Work | null>(null);
   const [viewId, setViewId] = useState<number | null>(null);
 
-  useEffect(() => {
-    void s.load();
-    void loadEmployees();
-    void loadCompanies();
-  }, []);
+  const handleDelete = async (id: number) => {
+    await deleteWithFeedback(() => deleteWork(id), 'Работа удалена');
+    await s.load();
+  };
 
   const sortProps = { sortBy: s.params.sortBy, order: s.params.order, onSort: (sortBy: string, order: 'asc' | 'desc') => s.setParams({ sortBy, order }) };
   const f = s.params.filters;
@@ -114,10 +110,10 @@ export default function WorksPage() {
         onReset={s.resetParams}
       >
         <FilterItem label="Сотрудник" className="w-52">
-          <SelectFilter label="Сотрудник" value={f.employeeId ?? ''} onChange={(v) => s.setFilter('employeeId', v)} options={employees.map((e) => ({ value: String(e.id), label: e.fullName }))} />
+          <SelectFilter label="Сотрудник" value={f.employeeId ?? ''} onChange={(v) => s.setFilter('employeeId', v)} options={employees.items.map((e) => ({ value: String(e.id), label: e.fullName }))} />
         </FilterItem>
         <FilterItem label="Предприятие" className="w-52">
-          <SelectFilter label="Предприятие" value={f.companyId ?? ''} onChange={(v) => s.setFilter('companyId', v)} options={companies.map((c) => ({ value: String(c.id), label: c.name }))} />
+          <SelectFilter label="Предприятие" value={f.companyId ?? ''} onChange={(v) => s.setFilter('companyId', v)} options={companies.items.map((c) => ({ value: String(c.id), label: c.name }))} />
         </FilterItem>
         <FilterItem label="Дата с" className="w-36">
           <Input type="date" value={f.dateFrom ?? ''} onChange={(e) => s.setFilter('dateFrom', e.target.value)} />
@@ -177,7 +173,7 @@ export default function WorksPage() {
         open={!!deleting}
         title="Удалить работу?"
         description={deleting ? `Запись о работе ${formatDate(deleting.workDate)} (${deleting.employee?.fullName}, ${deleting.company?.name}) будет удалена.` : ''}
-        onConfirm={() => s.remove(deleting!.id)}
+        onConfirm={() => handleDelete(deleting!.id)}
         onClose={() => setDeleting(null)}
       />
     </>

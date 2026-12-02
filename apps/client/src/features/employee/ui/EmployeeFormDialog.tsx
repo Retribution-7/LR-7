@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import type { ApiError } from '@/shared/api';
-import { applyServerErrors, notifyError, toInputDate } from '@/shared/lib';
+import { applyServerErrors, notifyError, notifySuccess, toInputDate } from '@/shared/lib';
 import {
   Button,
   Dialog,
@@ -21,8 +21,8 @@ import {
   SelectValue,
 } from '@/shared/ui';
 import { getCategoryOptions } from '@/entities/category';
-import { useEmployeesStore, type Employee } from '@/entities/employee';
-import { useOptions } from '@/shared/model';
+import { createEmployee, updateEmployee, type Employee } from '@/entities/employee';
+import { useList } from '@/shared/model';
 import { employeeFormSchema, type EmployeeFormValues } from '../lib/schema';
 
 const empty: EmployeeFormValues = { fullName: '', passportNumber: '', birthDate: '', workPhone: '', categoryId: '' };
@@ -35,8 +35,7 @@ interface Props {
 }
 
 export function EmployeeFormDialog({ open, onOpenChange, item, onSaved }: Props) {
-  const save = useEmployeesStore((s) => s.save);
-  const categories = useOptions(getCategoryOptions, open);
+  const categories = useList(getCategoryOptions, open);
   const [file, setFile] = useState<File | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
 
@@ -73,7 +72,9 @@ export function EmployeeFormDialog({ open, onOpenChange, item, onSaved }: Props)
     else if (removePhoto) fd.append('removePhoto', 'true');
 
     try {
-      await save(item?.id ?? null, fd);
+      if (item) await updateEmployee(item.id, fd);
+      else await createEmployee(fd);
+      notifySuccess('Сотрудник сохранён');
       onSaved?.();
       onOpenChange(false);
     } catch (e) {

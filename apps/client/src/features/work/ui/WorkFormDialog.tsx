@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import type { ApiError } from '@/shared/api';
-import { applyServerErrors, notifyError, toInputDate, toNumber } from '@/shared/lib';
+import { applyServerErrors, notifyError, notifySuccess, toInputDate, toNumber } from '@/shared/lib';
 import {
   Button,
   Dialog,
@@ -19,9 +19,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/ui';
-import { useCompanyOptions } from '@/entities/company';
-import { useEmployeeOptions } from '@/entities/employee';
-import { useWorksStore, type Work } from '@/entities/work';
+import { getCompanyOptions } from '@/entities/company';
+import { getEmployeeOptions } from '@/entities/employee';
+import { createWork, updateWork, type Work } from '@/entities/work';
+import { useList } from '@/shared/model';
 import { workFormSchema, type WorkFormValues } from '../lib/schema';
 
 const empty: WorkFormValues = { employeeId: '', companyId: '', workDate: '', hoursWorked: '' };
@@ -35,11 +36,8 @@ interface Props {
 }
 
 export function WorkFormDialog({ open, onOpenChange, item, preset, onSaved }: Props) {
-  const save = useWorksStore((s) => s.save);
-  const employees = useEmployeeOptions((s) => s.items);
-  const companies = useCompanyOptions((s) => s.items);
-  const loadEmployees = useEmployeeOptions((s) => s.load);
-  const loadCompanies = useCompanyOptions((s) => s.load);
+  const employees = useList(getEmployeeOptions, open);
+  const companies = useList(getCompanyOptions, open);
 
   const { register, control, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<WorkFormValues>({
     resolver: zodResolver(workFormSchema),
@@ -48,8 +46,6 @@ export function WorkFormDialog({ open, onOpenChange, item, preset, onSaved }: Pr
 
   useEffect(() => {
     if (!open) return;
-    void loadEmployees();
-    void loadCompanies();
     reset(
       item
         ? {
@@ -60,16 +56,19 @@ export function WorkFormDialog({ open, onOpenChange, item, preset, onSaved }: Pr
           }
         : { ...empty, ...preset },
     );
-  }, [open, item, preset?.employeeId, preset?.companyId, reset, loadEmployees, loadCompanies]);
+  }, [open, item, preset?.employeeId, preset?.companyId, reset]);
 
   const onSubmit = handleSubmit(async (v) => {
+    const dto = {
+      employeeId: Number(v.employeeId),
+      companyId: Number(v.companyId),
+      workDate: v.workDate,
+      hoursWorked: toNumber(v.hoursWorked),
+    };
     try {
-      await save(item?.id ?? null, {
-        employeeId: Number(v.employeeId),
-        companyId: Number(v.companyId),
-        workDate: v.workDate,
-        hoursWorked: toNumber(v.hoursWorked),
-      });
+      if (item) await updateWork(item.id, dto);
+      else await createWork(dto);
+      notifySuccess('Работа сохранена');
       onSaved?.();
       onOpenChange(false);
     } catch (e) {
@@ -110,10 +109,10 @@ export function WorkFormDialog({ open, onOpenChange, item, preset, onSaved }: Pr
         </DialogHeader>
         <form onSubmit={onSubmit} noValidate className="space-y-4">
           <FormField label="Сотрудник" htmlFor="employeeId" error={errors.employeeId?.message}>
-            {pickList('employeeId', employees.map((e) => ({ value: String(e.id), label: e.fullName })), 'Выберите сотрудника')}
+            {pickList('employeeId', employees.items.map((e) => ({ value: String(e.id), label: e.fullName })), 'Выберите сотрудника')}
           </FormField>
           <FormField label="Предприятие" htmlFor="companyId" error={errors.companyId?.message}>
-            {pickList('companyId', companies.map((c) => ({ value: String(c.id), label: c.name })), 'Выберите предприятие')}
+            {pickList('companyId', companies.items.map((c) => ({ value: String(c.id), label: c.name })), 'Выберите предприятие')}
           </FormField>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Дата работы" htmlFor="workDate" error={errors.workDate?.message}>

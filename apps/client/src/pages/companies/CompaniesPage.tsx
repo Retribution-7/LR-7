@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ConfirmDelete } from '@/shared/ui';
 import { FilterItem, ListToolbar } from '@/widgets/data-table';
@@ -14,15 +14,20 @@ import { Input } from '@/shared/ui';
 import { Table, TBody, TD, THead, TR, TH } from '@/shared/ui';
 import { CompanyFormDialog } from '@/features/company';
 import type { Company } from '@/entities/company';
-import { useCompaniesStore } from '@/entities/company';
+import { deleteCompany, listCompanies } from '@/entities/company';
+import { deleteWithFeedback } from '@/shared/lib';
+import { usePagedList } from '@/shared/model';
 
 export default function CompaniesPage() {
-  const s = useCompaniesStore();
+  const s = usePagedList(listCompanies, { sortBy: 'name' });
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Company | null>(null);
   const [deleting, setDeleting] = useState<Company | null>(null);
 
-  useEffect(() => void s.load(), []);
+  const handleDelete = async (id: number) => {
+    await deleteWithFeedback(() => deleteCompany(id), 'Предприятие удалено');
+    await s.load();
+  };
 
   const sortProps = { sortBy: s.params.sortBy, order: s.params.order, onSort: (sortBy: string, order: 'asc' | 'desc') => s.setParams({ sortBy, order }) };
 
@@ -94,7 +99,7 @@ export default function CompaniesPage() {
         open={!!deleting}
         title="Удалить предприятие?"
         description={`Предприятие «${deleting?.name}» будет удалено вместе с фото. Если по нему есть выполненные работы, удалить его не получится.`}
-        onConfirm={() => s.remove(deleting!.id)}
+        onConfirm={() => handleDelete(deleting!.id)}
         onClose={() => setDeleting(null)}
       />
     </>

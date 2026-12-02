@@ -1,7 +1,5 @@
-import { api } from '../../shared/api';
+import { api, unwrap } from '../../shared/api';
 import type { PayrollReport } from './model/types';
 
-export async function getPayroll(params: { year: string; month?: string; companyId?: string }): Promise<PayrollReport> {
-  const { data } = await api.get<PayrollReport>('/reports/payroll', { params });
-  return data;
-}
+export const getPayroll = (params: { year: string; month?: string; companyId?: string }) =>
+  unwrap(api.get<PayrollReport>('/reports/payroll', { params }));

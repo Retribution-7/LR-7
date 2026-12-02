@@ -7,11 +7,12 @@ import { Button } from '@/shared/ui';
 import { Table, TBody, TD, THead, TR, TH } from '@/shared/ui';
 import { CompanyFormDialog } from '@/features/company';
 import { WorkFormDialog } from '@/features/work';
-import { fetchAll, toApiError, useDetail } from '@/shared/api';
-import type { Company } from '@/entities/company';
+import { toApiError } from '@/shared/api';
+import { deleteCompany, getCompany } from '@/entities/company';
 import type { Work } from '@/entities/work';
-import { formatDate, formatNumber } from '@/shared/lib';
-import { useCompaniesStore } from '@/entities/company';
+import { listWorksByCompany } from '@/entities/work';
+import { deleteWithFeedback, formatDate, formatNumber } from '@/shared/lib';
+import { useDetail } from '@/shared/model';
 import { NotFoundBlock } from '@/shared/ui';
 import { useAuthStore } from '@/entities/user';
 
@@ -19,8 +20,7 @@ export default function CompanyDetailPage() {
   const params = useParams();
   const id = Number(params.id);
   const navigate = useNavigate();
-  const remove = useCompaniesStore((s) => s.remove);
-  const { data: company, loading, notFound, error, reload } = useDetail<Company>('companies', id);
+  const { data: company, loading, notFound, error, reload } = useDetail(getCompany, id);
 
   const [works, setWorks] = useState<Work[]>([]);
   const [worksError, setWorksError] = useState<string | null>(null);
@@ -33,7 +33,7 @@ export default function CompanyDetailPage() {
   const loadWorks = useCallback(async () => {
     const my = ++worksSeq.current;
     try {
-      const items = await fetchAll<Work>('works', { companyId: id, sortBy: 'workDate', order: 'desc' });
+      const items = await listWorksByCompany(id);
       if (my !== worksSeq.current) return;
       setWorks(items);
       setWorksError(null);
@@ -119,7 +119,10 @@ export default function CompanyDetailPage() {
         open={deleteOpen}
         title="Удалить предприятие?"
         description={`Предприятие «${company.name}» будет удалено вместе с фото. Если по нему есть выполненные работы, удалить его не получится.`}
-        onConfirm={async () => { if (await remove(company.id)) navigate('/companies'); }}
+        onConfirm={async () => {
+          await deleteWithFeedback(() => deleteCompany(company.id), 'Предприятие удалено');
+          navigate('/companies');
+        }}
         onClose={() => setDeleteOpen(false)}
       />
     </>

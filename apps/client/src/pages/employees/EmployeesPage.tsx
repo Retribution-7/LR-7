@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ConfirmDelete } from '@/shared/ui';
 import { FilterItem, ListToolbar, SelectFilter } from '@/widgets/data-table';
@@ -14,21 +14,22 @@ import { Input } from '@/shared/ui';
 import { Table, TBody, TD, THead, TR, TH } from '@/shared/ui';
 import { EmployeeFormDialog } from '@/features/employee';
 import type { Employee } from '@/entities/employee';
-import { formatDate } from '@/shared/lib';
-import { useEmployeesStore } from '@/entities/employee';
+import { deleteEmployee, listEmployees } from '@/entities/employee';
 import { getCategoryOptions } from '@/entities/category';
-import { useOptions } from '@/shared/model';
+import { deleteWithFeedback, formatDate } from '@/shared/lib';
+import { useList, usePagedList } from '@/shared/model';
 
 export default function EmployeesPage() {
-  const s = useEmployeesStore();
-  const categories = useOptions(getCategoryOptions);
+  const s = usePagedList(listEmployees, { sortBy: 'fullName' });
+  const categories = useList(getCategoryOptions);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Employee | null>(null);
   const [deleting, setDeleting] = useState<Employee | null>(null);
 
-  useEffect(() => {
-    void s.load();
-  }, []);
+  const handleDelete = async (id: number) => {
+    await deleteWithFeedback(() => deleteEmployee(id), 'Сотрудник удалён');
+    await s.load();
+  };
 
   const sortProps = { sortBy: s.params.sortBy, order: s.params.order, onSort: (sortBy: string, order: 'asc' | 'desc') => s.setParams({ sortBy, order }) };
 
@@ -116,7 +117,7 @@ export default function EmployeesPage() {
         open={!!deleting}
         title="Удалить сотрудника?"
         description={`Сотрудник «${deleting?.fullName}» будет удалён вместе с фото. Если у него есть выполненные работы, удалить его не получится.`}
-        onConfirm={() => s.remove(deleting!.id)}
+        onConfirm={() => handleDelete(deleting!.id)}
         onClose={() => setDeleting(null)}
       />
     </>

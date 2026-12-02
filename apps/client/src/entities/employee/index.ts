@@ -1,3 +1,9 @@
 export type { Employee } from './model/types';
-export { useEmployeesStore } from './model/store';
-export { useEmployeeOptions } from './model/options';
+export {
+  createEmployee,
+  deleteEmployee,
+  getEmployee,
+  getEmployeeOptions,
+  listEmployees,
+  updateEmployee,
+} from './api';

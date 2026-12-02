@@ -1,2 +1,10 @@
-export type { Work } from './model/types';
-export { useWorksStore } from './model/store';
+export type { Work, WorkDto } from './model/types';
+export {
+  createWork,
+  deleteWork,
+  getWork,
+  listWorks,
+  listWorksByCompany,
+  listWorksByEmployee,
+  updateWork,
+} from './api';

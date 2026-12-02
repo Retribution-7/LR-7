@@ -1,25 +1,31 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from './client';
-import { toApiError } from './errors';
+import { toApiError } from '../api';
 
-export function useDetail<T>(resource: string, id: number) {
+/**
+ * Запись по id: данные и статус запроса живут в компоненте-владельце экрана.
+ * Функция чтения приходит из api сущности, поэтому слой не знает про эндпоинты.
+ */
+export function useDetail<T>(fetchItem: (id: number) => Promise<T>, id: number) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const seq = useRef(0);
 
+  const fetchRef = useRef(fetchItem);
+  fetchRef.current = fetchItem;
+
   const reload = useCallback(async () => {
-    const my = ++seq.current;
+    const mine = ++seq.current;
     setLoading(true);
     setError(null);
     try {
-      const res = await api.get<T>(`/${resource}/${id}`);
-      if (my !== seq.current) return;
-      setData(res.data);
+      const res = await fetchRef.current(id);
+      if (mine !== seq.current) return;
+      setData(res);
       setNotFound(false);
     } catch (e) {
-      if (my !== seq.current) return;
+      if (mine !== seq.current) return;
       const err = toApiError(e);
       if (err.status === 404) {
         setNotFound(true);
@@ -28,9 +34,9 @@ export function useDetail<T>(resource: string, id: number) {
         setError(err.message);
       }
     } finally {
-      if (my === seq.current) setLoading(false);
+      if (mine === seq.current) setLoading(false);
     }
-  }, [resource, id]);
+  }, [id]);
 
   useEffect(() => {
     // Смена записи: сбрасываем данные предыдущей, чтобы не показать
@@ -38,6 +44,9 @@ export function useDetail<T>(resource: string, id: number) {
     setData(null);
     setNotFound(false);
     void reload();
+    return () => {
+      seq.current++;
+    };
   }, [reload]);
 
   return { data, loading, notFound, error, reload };

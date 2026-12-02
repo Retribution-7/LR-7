@@ -1,13 +1,15 @@
 import { create } from 'zustand';
-import { api, setUnauthorizedHandler, toApiError } from '../../../shared/api';
-import { clearSession, getRefreshToken, getToken, setRefreshToken, setToken } from '../../../shared/api';
+import {
+  clearSession,
+  getRefreshToken,
+  getToken,
+  setRefreshToken,
+  setToken,
+  setUnauthorizedHandler,
+  toApiError,
+} from '../../../shared/api';
+import * as authApi from '../api/auth';
 import type { User } from './types';
-
-interface AuthResponse {
-  token: string;
-  refreshToken: string;
-  user: User;
-}
 
 interface AuthState {
   user: User | null;
@@ -19,6 +21,8 @@ interface AuthState {
   changePassword: (oldPassword: string, newPassword: string) => Promise<void>;
 }
 
+// Единственный стор сущности: текущая сессия нужна одновременно роутеру,
+// layout, формам и axios-интерцептору. Данные запросов сюда не попадают.
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   initializing: !!getToken(),
@@ -29,8 +33,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       return;
     }
     try {
-      const { data } = await api.get<User>('/auth/me');
-      set({ user: data, initializing: false });
+      set({ user: await authApi.me(), initializing: false });
     } catch (e) {
       // Стираем сессию только при явном отказе в авторизации (после попытки
       // рефреша); сетевой сбой не должен уничтожать сохранённые токены.
@@ -41,46 +44,30 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   login: async (username, password) => {
-    try {
-      const { data } = await api.post<AuthResponse>('/auth/login', { username, password });
-      setToken(data.token);
-      setRefreshToken(data.refreshToken);
-      set({ user: data.user });
-    } catch (e) {
-      throw toApiError(e);
-    }
+    const { token, refreshToken, user } = await authApi.login(username, password);
+    setToken(token);
+    setRefreshToken(refreshToken);
+    set({ user });
   },
 
   register: async (username, password) => {
-    try {
-      const { data } = await api.post<AuthResponse>('/auth/register', { username, password });
-      setToken(data.token);
-      setRefreshToken(data.refreshToken);
-      set({ user: data.user });
-    } catch (e) {
-      throw toApiError(e);
-    }
+    const { token, refreshToken, user } = await authApi.register(username, password);
+    setToken(token);
+    setRefreshToken(refreshToken);
+    set({ user });
   },
 
   logout: () => {
-    const refreshToken = getRefreshToken();
-    if (refreshToken) void api.post('/auth/logout', { refreshToken }).catch(() => undefined);
+    void authApi.logout(getRefreshToken()).catch(() => undefined);
     clearSession();
     set({ user: null });
   },
 
   changePassword: async (oldPassword, newPassword) => {
-    try {
-      const { data } = await api.post<Partial<AuthResponse> & { message: string }>('/auth/change-password', {
-        oldPassword,
-        newPassword,
-      });
-      if (data.token && data.refreshToken) {
-        setToken(data.token);
-        setRefreshToken(data.refreshToken);
-      }
-    } catch (e) {
-      throw toApiError(e);
+    const data = await authApi.changePassword(oldPassword, newPassword);
+    if (data.token && data.refreshToken) {
+      setToken(data.token);
+      setRefreshToken(data.refreshToken);
     }
   },
 }));

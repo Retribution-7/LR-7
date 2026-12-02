@@ -10,3 +10,10 @@ export interface Work {
   employee?: Pick<Employee, 'id' | 'fullName'> & Partial<Employee>;
   company?: Pick<Company, 'id' | 'name'> & Partial<Company>;
 }
+
+export interface WorkDto {
+  employeeId: number;
+  companyId: number;
+  workDate: string;
+  hoursWorked: number;
+}

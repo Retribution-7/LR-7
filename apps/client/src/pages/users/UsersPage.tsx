@@ -1,28 +1,43 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ConfirmDelete } from '@/shared/ui';
 import { PageHeader } from '@/shared/ui';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui';
 import { Table, TBody, TD, TH, THead, TR } from '@/shared/ui';
 import { Button } from '@/shared/ui';
 import { ListState } from '@/shared/ui';
+import { toApiError } from '@/shared/api';
 import type { Role, User } from '@/entities/user';
 import { useAuthStore } from '@/entities/user';
-import { useUsersStore } from '@/entities/user';
+import { deleteUser, listUsers, setUserRole } from '@/entities/user';
+import { deleteWithFeedback, notifyError } from '@/shared/lib';
+import { useList } from '@/shared/model';
 
 export default function UsersPage() {
-  const s = useUsersStore();
+  const users = useList(listUsers);
   const me = useAuthStore((u) => u.user);
   const [deleting, setDeleting] = useState<User | null>(null);
 
-  useEffect(() => void s.load(), []);
+  const handleRole = async (id: number, role: Role) => {
+    try {
+      await setUserRole(id, role);
+      await users.reload();
+    } catch (e) {
+      notifyError('Не удалось изменить роль', toApiError(e).message);
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    await deleteWithFeedback(() => deleteUser(id), 'Пользователь удалён');
+    await users.reload();
+  };
 
   return (
     <>
       <PageHeader title="Пользователи" description="Управление учётными записями и ролями пользователей системы." />
 
-      <div className={`rounded-lg border bg-card ${s.loading ? 'opacity-70' : ''}`}>
-        {s.items.length === 0 ? (
-          <ListState loading={s.loading} error={null} empty={s.items.length === 0} onRetry={() => void s.load()} emptyText="Пользователей пока нет." />
+      <div className={`rounded-lg border bg-card ${users.loading ? 'opacity-70' : ''}`}>
+        {users.items.length === 0 ? (
+          <ListState loading={users.loading} error={users.error} empty={users.items.length === 0} onRetry={() => void users.reload()} emptyText="Пользователей пока нет." />
         ) : (
           <Table>
             <THead>
@@ -34,7 +49,7 @@ export default function UsersPage() {
               </TR>
             </THead>
             <TBody>
-              {s.items.map((u) => {
+              {users.items.map((u) => {
                 const isSelf = u.id === me?.id;
                 return (
                   <TR key={u.id}>
@@ -48,7 +63,7 @@ export default function UsersPage() {
                       ) : (
                         <Select
                           value={u.role}
-                          onValueChange={(v) => void s.setRole(u.id, v as Role)}
+                          onValueChange={(v) => void handleRole(u.id, v as Role)}
                         >
                           <SelectTrigger className="h-8 w-40" aria-label={`Роль: ${u.username}`}>
                             <SelectValue />
@@ -84,7 +99,7 @@ export default function UsersPage() {
         open={!!deleting}
         title="Удалить пользователя?"
         description={deleting ? `Учётная запись «${deleting.username}» будет удалена без возможности восстановления.` : ''}
-        onConfirm={async () => (deleting ? s.remove(deleting.id) : true)}
+        onConfirm={() => handleDelete(deleting!.id)}
         onClose={() => setDeleting(null)}
       />
     </>

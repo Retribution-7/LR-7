@@ -13,8 +13,7 @@ import { Table, TBody, TD, THead, TR, TH } from '@/shared/ui';
 import { CategoryFormDialog } from '@/features/category';
 import type { Category } from '@/entities/category';
 import { deleteCategory, listCategories } from '@/entities/category';
-import type { ApiError } from '@/shared/api';
-import { formatNumber, notifyError, notifySuccess } from '@/shared/lib';
+import { deleteWithFeedback, formatNumber } from '@/shared/lib';
 import { usePagedList } from '@/shared/model';
 
 export default function CategoriesPage() {
@@ -24,15 +23,8 @@ export default function CategoriesPage() {
   const [deleting, setDeleting] = useState<Category | null>(null);
 
   const handleDelete = async (id: number) => {
-    try {
-      await deleteCategory(id);
-      notifySuccess('Категория удалена');
-      await s.load();
-    } catch (e) {
-      const err = e as ApiError;
-      notifyError(err.status === 409 ? 'Удаление невозможно' : 'Не удалось удалить', err.message);
-      throw e;
-    }
+    await deleteWithFeedback(() => deleteCategory(id), 'Категория удалена');
+    await s.load();
   };
 
   const sortProps = { sortBy: s.params.sortBy, order: s.params.order, onSort: (sortBy: string, order: 'asc' | 'desc') => s.setParams({ sortBy, order }) };

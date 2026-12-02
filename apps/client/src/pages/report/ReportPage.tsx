@@ -8,20 +8,18 @@ import { Table, TBody, TD, THead, TR, TH } from '@/shared/ui';
 import { toApiError } from '@/shared/api';
 import type { PayrollReport } from '@/entities/report';
 import { formatDate, formatNumber, MONTHS } from '@/shared/lib';
-import { useCompanyOptions } from '@/entities/company';
+import { getCompanyOptions } from '@/entities/company';
 import { getPayroll } from '@/entities/report';
+import { useList } from '@/shared/model';
 
 export default function ReportPage() {
-  const companies = useCompanyOptions((s) => s.items);
-  const loadCompanies = useCompanyOptions((s) => s.load);
+  const companies = useList(getCompanyOptions);
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [month, setMonth] = useState('');
   const [companyId, setCompanyId] = useState('');
   const [report, setReport] = useState<PayrollReport | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => void loadCompanies(), [loadCompanies]);
 
   useEffect(() => {
     if (!/^\d{4}$/.test(year)) {
@@ -63,7 +61,7 @@ export default function ReportPage() {
           <SelectFilter label="Месяц" allLabel="Весь год" value={month} onChange={setMonth} options={MONTHS.map((m, i) => ({ value: String(i + 1), label: m }))} />
         </FilterItem>
         <FilterItem label="Предприятие" className="w-56">
-          <SelectFilter label="Предприятие" value={companyId} onChange={setCompanyId} options={companies.map((c) => ({ value: String(c.id), label: c.name }))} />
+          <SelectFilter label="Предприятие" value={companyId} onChange={setCompanyId} options={companies.items.map((c) => ({ value: String(c.id), label: c.name }))} />
         </FilterItem>
       </div>
 

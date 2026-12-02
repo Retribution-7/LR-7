@@ -2,9 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { ApiError } from '@/shared/api';
-import { applyServerErrors, notifyError } from '@/shared/lib';
+import { applyServerErrors, notifyError, notifySuccess } from '@/shared/lib';
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, FormField, Input, PhotoField } from '@/shared/ui';
-import { useCompaniesStore, type Company } from '@/entities/company';
+import { createCompany, updateCompany, type Company } from '@/entities/company';
 import { companyFormSchema, type CompanyFormValues } from '../lib/schema';
 
 const empty: CompanyFormValues = { name: '', address: '', phone: '' };
@@ -17,7 +17,6 @@ interface Props {
 }
 
 export function CompanyFormDialog({ open, onOpenChange, item, onSaved }: Props) {
-  const save = useCompaniesStore((s) => s.save);
   const [file, setFile] = useState<File | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
 
@@ -42,7 +41,9 @@ export function CompanyFormDialog({ open, onOpenChange, item, onSaved }: Props) 
     else if (removePhoto) fd.append('removePhoto', 'true');
 
     try {
-      await save(item?.id ?? null, fd);
+      if (item) await updateCompany(item.id, fd);
+      else await createCompany(fd);
+      notifySuccess('Предприятие сохранено');
       onSaved?.();
       onOpenChange(false);
     } catch (e) {
