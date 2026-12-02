@@ -16,19 +16,18 @@ import { EmployeeFormDialog } from '@/features/employee';
 import type { Employee } from '@/entities/employee';
 import { formatDate } from '@/shared/lib';
 import { useEmployeesStore } from '@/entities/employee';
-import { useCategoryOptions } from '@/entities/category';
+import { getCategoryOptions } from '@/entities/category';
+import { useOptions } from '@/shared/model';
 
 export default function EmployeesPage() {
   const s = useEmployeesStore();
-  const categories = useCategoryOptions((s) => s.items);
-  const loadCategories = useCategoryOptions((s) => s.load);
+  const categories = useOptions(getCategoryOptions);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Employee | null>(null);
   const [deleting, setDeleting] = useState<Employee | null>(null);
 
   useEffect(() => {
     void s.load();
-    void loadCategories();
   }, []);
 
   const sortProps = { sortBy: s.params.sortBy, order: s.params.order, onSort: (sortBy: string, order: 'asc' | 'desc') => s.setParams({ sortBy, order }) };
@@ -65,7 +64,7 @@ export default function EmployeesPage() {
             label="Категория"
             value={s.params.filters.categoryId ?? ''}
             onChange={(v) => s.setFilter('categoryId', v)}
-            options={categories.map((c) => ({ value: String(c.id), label: c.name }))}
+            options={categories.items.map((c) => ({ value: String(c.id), label: c.name }))}
           />
         </FilterItem>
         <FilterItem label="Родился с">

@@ -2,15 +2,21 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import type { ApiError } from '@/shared/api';
-import { applyServerErrors, notifyError, toNumber } from '@/shared/lib';
+import { applyServerErrors, notifyError, notifySuccess, toNumber } from '@/shared/lib';
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, FormField, Input } from '@/shared/ui';
-import { useCategoriesStore, type Category } from '@/entities/category';
+import { createCategory, updateCategory, type Category } from '@/entities/category';
 import { categoryFormSchema, type CategoryFormValues } from '../lib/schema';
 
 const empty: CategoryFormValues = { name: '', hourlyRate: '' };
 
-export function CategoryFormDialog({ open, onOpenChange, item }: { open: boolean; onOpenChange: (o: boolean) => void; item?: Category | null }) {
-  const save = useCategoriesStore((s) => s.save);
+interface Props {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  item?: Category | null;
+  onSaved?: () => void;
+}
+
+export function CategoryFormDialog({ open, onOpenChange, item, onSaved }: Props) {
   const { register, handleSubmit, reset, setError, formState: { errors, isSubmitting } } = useForm<CategoryFormValues>({
     resolver: zodResolver(categoryFormSchema),
     defaultValues: empty,
@@ -21,8 +27,12 @@ export function CategoryFormDialog({ open, onOpenChange, item }: { open: boolean
   }, [open, item, reset]);
 
   const onSubmit = handleSubmit(async (v) => {
+    const dto = { name: v.name.trim(), hourlyRate: toNumber(v.hourlyRate) };
     try {
-      await save(item?.id ?? null, { name: v.name.trim(), hourlyRate: toNumber(v.hourlyRate) });
+      if (item) await updateCategory(item.id, dto);
+      else await createCategory(dto);
+      notifySuccess('Категория сохранена');
+      onSaved?.();
       onOpenChange(false);
     } catch (e) {
       const err = e as ApiError;

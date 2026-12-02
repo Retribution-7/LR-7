@@ -4,3 +4,8 @@ export interface Category {
   hourlyRate: number;
   _count?: { employees: number };
 }
+
+export interface CategoryDto {
+  name: string;
+  hourlyRate: number;
+}

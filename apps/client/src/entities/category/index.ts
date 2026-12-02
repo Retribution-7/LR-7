@@ -1,3 +1,9 @@
-export type { Category } from './model/types';
-export { useCategoriesStore } from './model/store';
-export { useCategoryOptions } from './model/options';
+export type { Category, CategoryDto } from './model/types';
+export {
+  createCategory,
+  deleteCategory,
+  getCategory,
+  getCategoryOptions,
+  listCategories,
+  updateCategory,
+} from './api';

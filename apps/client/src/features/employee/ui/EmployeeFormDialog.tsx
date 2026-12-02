@@ -20,8 +20,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/shared/ui';
-import { useCategoryOptions } from '@/entities/category';
+import { getCategoryOptions } from '@/entities/category';
 import { useEmployeesStore, type Employee } from '@/entities/employee';
+import { useOptions } from '@/shared/model';
 import { employeeFormSchema, type EmployeeFormValues } from '../lib/schema';
 
 const empty: EmployeeFormValues = { fullName: '', passportNumber: '', birthDate: '', workPhone: '', categoryId: '' };
@@ -35,8 +36,7 @@ interface Props {
 
 export function EmployeeFormDialog({ open, onOpenChange, item, onSaved }: Props) {
   const save = useEmployeesStore((s) => s.save);
-  const categories = useCategoryOptions((s) => s.items);
-  const loadCategories = useCategoryOptions((s) => s.load);
+  const categories = useOptions(getCategoryOptions, open);
   const [file, setFile] = useState<File | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
 
@@ -47,7 +47,6 @@ export function EmployeeFormDialog({ open, onOpenChange, item, onSaved }: Props)
 
   useEffect(() => {
     if (!open) return;
-    void loadCategories();
     reset(
       item
         ? {
@@ -61,7 +60,7 @@ export function EmployeeFormDialog({ open, onOpenChange, item, onSaved }: Props)
     );
     setFile(null);
     setRemovePhoto(false);
-  }, [open, item, reset, loadCategories]);
+  }, [open, item, reset]);
 
   const onSubmit = handleSubmit(async (v) => {
     const fd = new FormData();
@@ -118,7 +117,7 @@ export function EmployeeFormDialog({ open, onOpenChange, item, onSaved }: Props)
                       <SelectValue placeholder="Выберите" />
                     </SelectTrigger>
                     <SelectContent>
-                      {categories.map((c) => (
+                      {categories.items.map((c) => (
                         <SelectItem key={c.id} value={String(c.id)}>
                           {c.name}
                         </SelectItem>

@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ConfirmDelete } from '@/shared/ui';
 import { FilterItem, ListToolbar } from '@/widgets/data-table';
 import { PageHeader } from '@/shared/ui';
@@ -12,16 +12,28 @@ import { Input } from '@/shared/ui';
 import { Table, TBody, TD, THead, TR, TH } from '@/shared/ui';
 import { CategoryFormDialog } from '@/features/category';
 import type { Category } from '@/entities/category';
-import { formatNumber } from '@/shared/lib';
-import { useCategoriesStore } from '@/entities/category';
+import { deleteCategory, listCategories } from '@/entities/category';
+import type { ApiError } from '@/shared/api';
+import { formatNumber, notifyError, notifySuccess } from '@/shared/lib';
+import { usePagedList } from '@/shared/model';
 
 export default function CategoriesPage() {
-  const s = useCategoriesStore();
+  const s = usePagedList(listCategories, { sortBy: 'id' });
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Category | null>(null);
   const [deleting, setDeleting] = useState<Category | null>(null);
 
-  useEffect(() => void s.load(), []);
+  const handleDelete = async (id: number) => {
+    try {
+      await deleteCategory(id);
+      notifySuccess('Категория удалена');
+      await s.load();
+    } catch (e) {
+      const err = e as ApiError;
+      notifyError(err.status === 409 ? 'Удаление невозможно' : 'Не удалось удалить', err.message);
+      throw e;
+    }
+  };
 
   const sortProps = { sortBy: s.params.sortBy, order: s.params.order, onSort: (sortBy: string, order: 'asc' | 'desc') => s.setParams({ sortBy, order }) };
 
@@ -84,12 +96,12 @@ export default function CategoriesPage() {
         <Pagination page={s.params.page} pages={s.pages} total={s.total} limit={s.params.limit} onPage={(page) => s.setParams({ page })} onLimit={(limit) => s.setParams({ limit })} />
       </div>
 
-      <CategoryFormDialog open={formOpen} onOpenChange={setFormOpen} item={editing} />
+      <CategoryFormDialog open={formOpen} onOpenChange={setFormOpen} item={editing} onSaved={() => void s.load()} />
       <ConfirmDelete
         open={!!deleting}
         title="Удалить категорию?"
         description={`Категория «${deleting?.name}» будет удалена безвозвратно. Если к ней привязаны сотрудники, удалить её не получится.`}
-        onConfirm={() => s.remove(deleting!.id)}
+        onConfirm={() => handleDelete(deleting!.id)}
         onClose={() => setDeleting(null)}
       />
     </>

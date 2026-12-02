@@ -1,16 +1,7 @@
 import { create } from 'zustand';
 import { api, toApiError } from '../api';
 import { notifyError, notifySuccess } from '../lib/notify';
-import type { Paged } from '../types';
-
-export interface ListParams {
-  page: number;
-  limit: number;
-  search: string;
-  sortBy: string;
-  order: 'asc' | 'desc';
-  filters: Record<string, string>;
-}
+import type { ListParams, Paged } from '../types';
 
 export interface ListState<T> {
   items: T[];
